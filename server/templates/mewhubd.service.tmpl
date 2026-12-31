@@ -1,0 +1,22 @@
+[Unit]
+Description=MewHub Work Mode Daemon ({{if .AgentLabel}}{{.AgentLabel}}{{else}}mewhubd{{end}})
+Documentation=https://github.com/mizaawa/mewhub/blob/main/docs/work-mode.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{.ServiceUser}}
+Environment="MEWHUB_HOME={{.HomeDir}}"
+Environment="NO_PROXY=127.0.0.1,localhost,::1"
+Environment="PATH=/usr/local/go/bin:/usr/local/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+ExecStart={{.HomeDir}}/current/bin/mewhubd serve --home {{.HomeDir}}
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+OOMScoreAdjust=-500
+NoNewPrivileges=false
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

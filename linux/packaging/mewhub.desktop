@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ZhaoHua AI
+Name[zh]=朝花 AI
+Comment=ZhaoHua AI Chat & Remote Work Client
+Exec=zhaohua-ai
+Icon=mewhub
+Terminal=false
+Categories=Utility;Development;Network;
+StartupWMClass=fun.zhaohua.chat

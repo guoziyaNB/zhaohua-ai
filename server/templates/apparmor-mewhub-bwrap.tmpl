@@ -1,0 +1,9 @@
+# AppArmor profile allowing bubblewrap (bwrap) unprivileged user namespaces
+# on Ubuntu 24.04+ when kernel.apparmor_restrict_unprivileged_userns=1.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile mewhub-bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/mewhub-bwrap>
+}

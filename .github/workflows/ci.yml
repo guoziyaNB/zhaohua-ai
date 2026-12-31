@@ -1,0 +1,286 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.47.9'
+
+jobs:
+  analyze-test:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Unit & widget tests
+        run: flutter test --reporter github --concurrency=1
+
+  android:
+    name: Build Android APK
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Gradle cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Restore signing key
+        if: github.event_name != 'pull_request'
+        id: sign
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing Android signing secret: $name"
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          test -s "$RUNNER_TEMP/release.jks"
+          echo "path=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed APK
+        if: github.event_name != 'pull_request'
+        env:
+          MEWHUB_KEYSTORE_PATH: ${{ steps.sign.outputs.path }}
+          MEWHUB_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MEWHUB_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          MEWHUB_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release --split-per-abi --build-number=${{ github.run_number }} --android-project-arg=force-version-code-ignoring-abi=true
+
+      - name: Check PR APK build
+        if: github.event_name == 'pull_request'
+        run: flutter build apk --release --split-per-abi --build-number=${{ github.run_number }} --android-project-arg=force-version-code-ignoring-abi=true
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: android-apk-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/*.apk
+          retention-days: 7
+
+  ios:
+    name: Build iOS (unsigned)
+    needs: analyze-test
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Build iOS app (no codesign)
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr ZhaoHuaAI-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-unsigned-${{ github.sha }}
+          path: ZhaoHuaAI-unsigned.ipa
+          retention-days: 7
+
+  windows:
+    name: Build Windows x64
+    needs: analyze-test
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release --build-number=${{ github.run_number }}
+
+      - name: Package Windows ZIP
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ZhaoHuaAI-windows-x64.zip -Force
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64-${{ github.sha }}
+          path: ZhaoHuaAI-windows-x64.zip
+          retention-days: 7
+
+  linux:
+    name: Build Linux x64
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev libjsoncpp-dev libsqlite3-dev
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Linux release
+        run: flutter build linux --release --build-number=${{ github.run_number }}
+
+      - name: Package Linux bundle
+        run: |
+          mkdir -p linux-stage/bundle
+          cp -a build/linux/x64/release/bundle/. linux-stage/bundle/
+          cp linux/packaging/mewhub.desktop linux-stage/fun.zhaohua.chat.desktop
+          cp linux/packaging/mewhub.png linux-stage/mewhub.png
+          tar -czf ZhaoHuaAI-linux-x64.tar.gz -C linux-stage .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-x64-${{ github.sha }}
+          path: ZhaoHuaAI-linux-x64.tar.gz
+          retention-days: 7
+
+  macos:
+    name: Build macOS (unsigned)
+    needs: analyze-test
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build macOS release
+        run: flutter build macos --release --build-number=${{ github.run_number }}
+
+      - name: Package macOS ZIP
+        run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/'ZhaoHua AI.app' ZhaoHuaAI-macos.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-${{ github.sha }}
+          path: ZhaoHuaAI-macos.zip
+          retention-days: 7
+
+  server-test:
+    name: Go server test & cross-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Validate install script & JSON schemas
+        run: |
+          bash -n server/scripts/install-work.sh
+          jq . server/codex-pins.json > /dev/null
+          jq . server/pricing/model-pricing.json > /dev/null
+          jq . shared/schemas/work-protocol-v1.json > /dev/null
+
+      - name: Go vet
+        working-directory: server
+        run: go vet ./...
+
+      - name: Go unit & race tests
+        working-directory: server
+        run: go test -race -count=1 ./...
+
+      - name: Cross-compile static WorkPack binaries
+        working-directory: server
+        shell: bash
+        run: |
+          mkdir -p dist-check
+          for target in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            echo "Building ${os}/${arch}..."
+            for bin in mewhubd mewhubctl mewhub-watchdog; do
+              CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
+                go build -trimpath -ldflags="-s -w" \
+                -o "dist-check/${bin}-${os}-${arch}" "./cmd/${bin}"
+            done
+          done
+          ls -lh dist-check
+

@@ -1,0 +1,729 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mizaawa/mewhub/blob/main/shared/schemas/work-protocol-v1.json",
+  "title": "MewHub Work Mode Protocol v1",
+  "description": "Authoritative contract schema for MewHub Remote Work Mode events, RPC commands, approval tiers, E2EE vault envelopes, and WorkPack manifests.",
+  "type": "object",
+  "$defs": {
+    "RiskLevel": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2", "L3"]
+    },
+    "ApprovalPolicy": {
+      "type": "string",
+      "enum": ["plan", "ask", "sandbox_auto", "full_bypass"]
+    },
+    "ReasoningEffort": {
+      "type": "string",
+      "enum": ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+    },
+    "ExecutionTier": {
+      "type": "string",
+      "enum": ["standard", "ultra"]
+    },
+    "ApprovalDecision": {
+      "type": "string",
+      "enum": ["allow_once", "allow_session", "allow_rule", "deny", "deny_and_steer"]
+    },
+    "SessionState": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "running",
+        "waiting_approval",
+        "waiting_input",
+        "draining",
+        "error",
+        "archived"
+      ]
+    },
+    "SecurityTier": {
+      "type": "string",
+      "enum": ["tier_s", "tier_b", "tier_c"]
+    },
+    "VaultMode": {
+      "type": "string",
+      "enum": ["machine_sealed", "ram_only"]
+    },
+    "KillSwitchLevel": {
+      "type": "string",
+      "enum": ["soft", "hard", "panic"]
+    },
+    "EventType": {
+      "type": "string",
+      "enum": [
+        "session.created",
+        "session.updated",
+        "session.archived",
+        "session.state_changed",
+        "session.snapshot_reset",
+        "checkpoint.created",
+        "turn.started",
+        "turn.steered",
+        "turn.completed",
+        "turn.interrupted",
+        "turn.failed",
+        "context.compacted",
+        "plan.updated",
+        "reasoning.delta",
+        "reasoning.completed",
+        "message.delta",
+        "message.completed",
+        "tool.started",
+        "tool.output_delta",
+        "tool.completed",
+        "agent.spawned",
+        "agent.updated",
+        "agent.output",
+        "agent.completed",
+        "agent.failed",
+        "approval.requested",
+        "approval.resolved",
+        "user_input.requested",
+        "user_input.resolved",
+        "file.diff_updated",
+        "workspace.git_changed",
+        "artifact.updated",
+        "preview.port_opened",
+        "preview.port_detected",
+        "preview.port_closed",
+        "terminal.chunk",
+        "terminal.exited",
+        "usage.metrics",
+        "system.notice",
+        "sync.conflict_detected",
+        "pack.status_changed",
+        "pack.update_available",
+        "pack.update_progress",
+        "pack.updated",
+        "pack.rolled_back"
+      ]
+    },
+    "RpcMethod": {
+      "type": "string",
+      "enum": [
+        "session.create",
+        "session.list",
+        "session.update",
+        "session.archive",
+        "session.subscribe",
+        "session.unsubscribe",
+        "session.fork",
+        "stream.ack",
+        "ping",
+        "turn.start",
+        "turn.steer",
+        "turn.interrupt",
+        "agent.list",
+        "agent.spawn",
+        "agent.cancel",
+        "approval.respond",
+        "user_input.respond",
+        "terminal.attach",
+        "terminal.input",
+        "terminal.resize",
+        "terminal.close",
+        "control.kill_switch",
+        "node.metrics",
+        "session.compact",
+        "session.review"
+      ]
+    },
+    "WorkEventEnvelope": {
+      "type": "object",
+      "required": ["proto", "event_id", "node_id", "session_id", "seq", "ts_ms", "type", "payload"],
+      "properties": {
+        "proto": { "type": "integer", "const": 1 },
+        "event_id": { "type": "string", "minLength": 1 },
+        "node_id": { "type": "string", "minLength": 1 },
+        "session_id": { "type": "string" },
+        "turn_id": { "type": "string" },
+        "item_id": { "type": "string" },
+        "seq": { "type": "integer", "minimum": 0 },
+        "ts_ms": { "type": "integer", "minimum": 0 },
+        "type": { "$ref": "#/$defs/EventType" },
+        "payload": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "RpcRequest": {
+      "type": "object",
+      "required": ["id", "method", "params"],
+      "properties": {
+        "id": { "type": "string" },
+        "method": { "$ref": "#/$defs/RpcMethod" },
+        "params": { "type": "object" }
+      }
+    },
+    "VaultEnvelopeV1": {
+      "type": "object",
+      "required": ["v", "ephemeral_pub", "nonce", "ciphertext", "aad", "device_id", "sig"],
+      "properties": {
+        "v": { "type": "integer", "const": 1 },
+        "ephemeral_pub": { "type": "string", "minLength": 1 },
+        "nonce": { "type": "string", "minLength": 1 },
+        "ciphertext": { "type": "string", "minLength": 1 },
+        "aad": { "type": "string" },
+        "device_id": { "type": "string", "minLength": 1 },
+        "sig": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "PackManifest": {
+      "type": "object",
+      "required": [
+        "manifest_version",
+        "pack_version",
+        "pack_serial",
+        "channel",
+        "released_at",
+        "expires_at",
+        "compat",
+        "artifacts"
+      ],
+      "properties": {
+        "manifest_version": { "type": "integer", "const": 1 },
+        "pack_version": { "type": "string", "minLength": 1 },
+        "pack_serial": { "type": "integer", "minimum": 1 },
+        "channel": { "type": "string", "enum": ["stable", "beta", "canary"] },
+        "released_at": { "type": "string", "format": "date-time" },
+        "expires_at": { "type": "string", "format": "date-time" },
+        "key_id": { "type": "string" },
+        "codex_version": { "type": "string" },
+        "compat": {
+          "type": "object",
+          "required": ["min_app_version", "protocol_version", "schema_version"],
+          "properties": {
+            "min_app_version": { "type": "string" },
+            "protocol_version": { "type": "integer", "minimum": 1 },
+            "schema_version": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "artifacts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["url", "sha256", "size"],
+            "properties": {
+              "url": { "type": "string", "format": "uri" },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "size": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "MetricsSample": {
+      "type": "object",
+      "required": ["ts_ms", "cpu_percent", "memory_percent", "disk_percent"],
+      "properties": {
+        "ts_ms": { "type": "integer", "minimum": 0 },
+        "cpu_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "memory_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "disk_percent": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "NodeMetricsSnapshot": {
+      "type": "object",
+      "required": [
+        "ts_ms",
+        "hostname",
+        "os",
+        "arch",
+        "kernel",
+        "uptime_sec",
+        "go_version",
+        "pack_version",
+        "codex_version",
+        "active_sessions",
+        "running_turns",
+        "process_rss_bytes",
+        "goroutines",
+        "cpu",
+        "memory",
+        "disk",
+        "history"
+      ],
+      "properties": {
+        "ts_ms": { "type": "integer", "minimum": 0 },
+        "hostname": { "type": "string" },
+        "os": { "type": "string" },
+        "arch": { "type": "string" },
+        "kernel": { "type": "string" },
+        "uptime_sec": { "type": "integer", "minimum": 0 },
+        "go_version": { "type": "string" },
+        "pack_version": { "type": "string" },
+        "codex_version": { "type": "string" },
+        "active_sessions": { "type": "integer", "minimum": 0 },
+        "running_turns": { "type": "integer", "minimum": 0 },
+        "process_rss_bytes": { "type": "integer", "minimum": 0 },
+        "goroutines": { "type": "integer", "minimum": 0 },
+        "cpu": {
+          "type": "object",
+          "required": ["usage_percent", "cores", "model", "load_1", "load_5", "load_15"],
+          "properties": {
+            "usage_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "cores": { "type": "integer", "minimum": 1 },
+            "model": { "type": "string" },
+            "load_1": { "type": "number" },
+            "load_5": { "type": "number" },
+            "load_15": { "type": "number" }
+          }
+        },
+        "memory": {
+          "type": "object",
+          "required": [
+            "total_bytes",
+            "used_bytes",
+            "available_bytes",
+            "free_bytes",
+            "used_percent",
+            "swap_total_bytes",
+            "swap_used_bytes"
+          ],
+          "properties": {
+            "total_bytes": { "type": "integer", "minimum": 0 },
+            "used_bytes": { "type": "integer", "minimum": 0 },
+            "available_bytes": { "type": "integer", "minimum": 0 },
+            "free_bytes": { "type": "integer", "minimum": 0 },
+            "used_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "swap_total_bytes": { "type": "integer", "minimum": 0 },
+            "swap_used_bytes": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "disk": {
+          "type": "object",
+          "required": [
+            "mount_path",
+            "data_dir",
+            "total_bytes",
+            "used_bytes",
+            "free_bytes",
+            "used_percent",
+            "data_dir_bytes"
+          ],
+          "properties": {
+            "mount_path": { "type": "string" },
+            "data_dir": { "type": "string" },
+            "total_bytes": { "type": "integer", "minimum": 0 },
+            "used_bytes": { "type": "integer", "minimum": 0 },
+            "free_bytes": { "type": "integer", "minimum": 0 },
+            "used_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "data_dir_bytes": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MetricsSample" }
+        }
+      }
+    },
+    "WorkspaceStorageItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "path",
+        "exists",
+        "size_bytes",
+        "file_count",
+        "cache_bytes",
+        "cache_dirs",
+        "is_git_repo",
+        "session_count",
+        "last_modified_ms"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "path": { "type": "string" },
+        "exists": { "type": "boolean" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "file_count": { "type": "integer", "minimum": 0 },
+        "cache_bytes": { "type": "integer", "minimum": 0 },
+        "cache_dirs": { "type": "array", "items": { "type": "string" } },
+        "is_git_repo": { "type": "boolean" },
+        "session_count": { "type": "integer", "minimum": 0 },
+        "last_modified_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ScratchFileEntry": {
+      "type": "object",
+      "required": ["name", "rel_path", "size_bytes", "is_dir", "modified_ms"],
+      "properties": {
+        "name": { "type": "string" },
+        "rel_path": { "type": "string" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "is_dir": { "type": "boolean" },
+        "modified_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "SessionStorageItem": {
+      "type": "object",
+      "required": [
+        "session_id",
+        "title",
+        "workspace_id",
+        "workspace_name",
+        "state",
+        "archived",
+        "event_count",
+        "approx_bytes",
+        "updated_at_ms"
+      ],
+      "properties": {
+        "session_id": { "type": "string" },
+        "title": { "type": "string" },
+        "workspace_id": { "type": "string" },
+        "workspace_name": { "type": "string" },
+        "state": { "$ref": "#/$defs/SessionState" },
+        "archived": { "type": "boolean" },
+        "event_count": { "type": "integer", "minimum": 0 },
+        "approx_bytes": { "type": "integer", "minimum": 0 },
+        "updated_at_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "StorageOverview": {
+      "type": "object",
+      "required": [
+        "data_dir_bytes",
+        "db_bytes",
+        "blobs_bytes",
+        "blobs_count",
+        "runtimes_bytes",
+        "releases_bytes",
+        "staging_bytes",
+        "scratch_dir",
+        "scratch_bytes",
+        "scratch_file_count",
+        "workspaces_total_bytes",
+        "disk_total_bytes",
+        "disk_free_bytes",
+        "workspaces",
+        "scratch_files",
+        "sessions"
+      ],
+      "properties": {
+        "data_dir_bytes": { "type": "integer", "minimum": 0 },
+        "db_bytes": { "type": "integer", "minimum": 0 },
+        "blobs_bytes": { "type": "integer", "minimum": 0 },
+        "blobs_count": { "type": "integer", "minimum": 0 },
+        "runtimes_bytes": { "type": "integer", "minimum": 0 },
+        "releases_bytes": { "type": "integer", "minimum": 0 },
+        "staging_bytes": { "type": "integer", "minimum": 0 },
+        "scratch_dir": { "type": "string" },
+        "scratch_bytes": { "type": "integer", "minimum": 0 },
+        "scratch_file_count": { "type": "integer", "minimum": 0 },
+        "workspaces_total_bytes": { "type": "integer", "minimum": 0 },
+        "disk_total_bytes": { "type": "integer", "minimum": 0 },
+        "disk_free_bytes": { "type": "integer", "minimum": 0 },
+        "workspaces": { "type": "array", "items": { "$ref": "#/$defs/WorkspaceStorageItem" } },
+        "scratch_files": { "type": "array", "items": { "$ref": "#/$defs/ScratchFileEntry" } },
+        "sessions": { "type": "array", "items": { "$ref": "#/$defs/SessionStorageItem" } }
+      }
+    },
+    "WorkspaceCleanRequest": {
+      "type": "object",
+      "properties": {
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["node_modules", "build", "dart_tool", "target", "pycache", "dist", "gradle"]
+          }
+        }
+      }
+    },
+    "WorkspaceCleanResponse": {
+      "type": "object",
+      "required": ["freed_bytes", "removed_paths"],
+      "properties": {
+        "freed_bytes": { "type": "integer", "minimum": 0 },
+        "removed_paths": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "StoragePruneRequest": {
+      "type": "object",
+      "properties": {
+        "blobs": { "type": "boolean" },
+        "staging": { "type": "boolean" },
+        "archived_sessions": { "type": "boolean" },
+        "scratch": { "type": "boolean" },
+        "vacuum_db": { "type": "boolean" }
+      }
+    },
+    "StoragePruneResponse": {
+      "type": "object",
+      "required": ["freed_bytes", "purged_sessions", "removed_blobs", "vacuumed"],
+      "properties": {
+        "freed_bytes": { "type": "integer", "minimum": 0 },
+        "purged_sessions": { "type": "integer", "minimum": 0 },
+        "removed_blobs": { "type": "integer", "minimum": 0 },
+        "vacuumed": { "type": "boolean" }
+      }
+    },
+    "BulkDeleteSessionsRequest": {
+      "type": "object",
+      "required": ["session_ids"],
+      "properties": {
+        "session_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "hard_delete": { "type": "boolean" }
+      }
+    },
+    "BulkDeleteSessionsResponse": {
+      "type": "object",
+      "required": ["deleted_count", "freed_events"],
+      "properties": {
+        "deleted_count": { "type": "integer", "minimum": 0 },
+        "freed_events": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "SessionCompactResponse": {
+      "type": "object",
+      "required": ["ok", "mode"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["native", "turn_fallback"] },
+        "turn_id": { "type": "string" }
+      }
+    },
+    "SessionReviewRequest": {
+      "type": "object",
+      "properties": {
+        "instructions": { "type": "string" },
+        "base_branch": { "type": "string" }
+      }
+    },
+    "SessionReviewResponse": {
+      "type": "object",
+      "required": ["ok", "mode"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["native", "turn_fallback"] },
+        "turn_id": { "type": "string" }
+      }
+    },
+    "UpdatePolicy": {
+      "type": "object",
+      "required": [
+        "auto_check_enabled",
+        "auto_apply_enabled",
+        "check_interval_hours",
+        "channel",
+        "mirror_prefix"
+      ],
+      "properties": {
+        "auto_check_enabled": { "type": "boolean" },
+        "auto_apply_enabled": { "type": "boolean" },
+        "check_interval_hours": { "type": "integer", "minimum": 6, "maximum": 720 },
+        "channel": { "type": "string", "enum": ["stable", "beta"] },
+        "mirror_prefix": { "type": "string" }
+      }
+    },
+    "PackStatus": {
+      "type": "object",
+      "required": [
+        "current_version",
+        "previous_version",
+        "codex_version",
+        "channel",
+        "pack_serial",
+        "protocol_version",
+        "state",
+        "tentative",
+        "available_version",
+        "update_available",
+        "min_app_version",
+        "last_check_at",
+        "next_check_at",
+        "etag",
+        "rate_limited_until",
+        "last_check_status",
+        "last_error",
+        "policy"
+      ],
+      "properties": {
+        "current_version": { "type": "string" },
+        "previous_version": { "type": "string" },
+        "codex_version": { "type": "string" },
+        "channel": { "type": "string" },
+        "pack_serial": { "type": "integer", "minimum": 0 },
+        "protocol_version": { "type": "integer", "minimum": 1 },
+        "state": { "type": "string" },
+        "tentative": { "type": "boolean" },
+        "available_version": { "type": "string" },
+        "update_available": { "type": "boolean" },
+        "min_app_version": { "type": "string" },
+        "last_check_at": { "type": "integer", "minimum": 0 },
+        "next_check_at": { "type": "integer", "minimum": 0 },
+        "etag": { "type": "string" },
+        "rate_limited_until": { "type": "integer", "minimum": 0 },
+        "last_check_status": {
+          "type": "string",
+          "enum": ["", "ok", "not_modified", "rate_limited", "cached", "error"]
+        },
+        "last_error": { "type": "string" },
+        "policy": { "$ref": "#/$defs/UpdatePolicy" }
+      }
+    },
+    "UpdateCheckRequest": {
+      "type": "object",
+      "properties": {
+        "force": { "type": "boolean" },
+        "mirror": { "type": "string" }
+      }
+    },
+    "UpgradeRequest": {
+      "type": "object",
+      "properties": {
+        "channel": { "type": "string", "enum": ["stable", "beta"] },
+        "mirror": { "type": "string" },
+        "force": { "type": "boolean" },
+        "target_version": { "type": "string", "pattern": "^[vV]?[0-9A-Za-z._-]+$" }
+      }
+    },
+    "WorkspaceUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "path": { "type": "string" },
+        "create_if_missing": { "type": "boolean" },
+        "default_engine": { "type": "string" },
+        "default_model": { "type": "string" },
+        "approval_policy": { "type": "string" },
+        "sandbox_network": { "type": "boolean" }
+      }
+    },
+    "VaultProviderInventory": {
+      "type": "object",
+      "description": "Non-secret provider inventory entry exposed by GET /api/v1/sync/status.",
+      "required": ["id", "name", "kind", "base_url", "key_count", "model_count"],
+      "properties": {
+        "id": { "type": "string" },
+        "alias_ids": { "type": "array", "items": { "type": "string" } },
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "base_url": { "type": "string" },
+        "key_count": { "type": "integer", "minimum": 0 },
+        "masked_keys": { "type": "array", "items": { "type": "string" } },
+        "key_fingerprints": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+          "description": "First 16 lowercase hex chars of SHA-256('mewhub-key-fp-v1:' + trimmedKey)."
+        },
+        "source_devices": { "type": "array", "items": { "type": "string" } },
+        "model_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "MergedProviderReport": {
+      "type": "object",
+      "required": [
+        "canonical_id",
+        "name",
+        "kind",
+        "base_url",
+        "keys_added",
+        "keys_deduplicated",
+        "keys_total"
+      ],
+      "properties": {
+        "canonical_id": { "type": "string" },
+        "alias_ids": { "type": "array", "items": { "type": "string" } },
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "base_url": { "type": "string" },
+        "keys_added": { "type": "integer", "minimum": 0 },
+        "keys_deduplicated": { "type": "integer", "minimum": 0 },
+        "keys_total": { "type": "integer", "minimum": 0 },
+        "source_devices": { "type": "array", "items": { "type": "string" } },
+        "masked_keys": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "MergeReport": {
+      "type": "object",
+      "description": "Returned by POST /api/v1/sync/snapshot (default merge mode; pass ?mode=replace for destructive full replacement) and POST /api/v1/sync/delta.",
+      "required": [
+        "providers_added",
+        "providers_merged",
+        "providers_unchanged",
+        "providers_preserved_other_devices",
+        "keys_added",
+        "keys_deduplicated",
+        "keys_total"
+      ],
+      "properties": {
+        "providers_added": { "type": "integer", "minimum": 0 },
+        "providers_merged": { "type": "integer", "minimum": 0 },
+        "providers_unchanged": { "type": "integer", "minimum": 0 },
+        "providers_preserved_other_devices": { "type": "integer", "minimum": 0 },
+        "keys_added": { "type": "integer", "minimum": 0 },
+        "keys_deduplicated": { "type": "integer", "minimum": 0 },
+        "keys_total": { "type": "integer", "minimum": 0 },
+        "merged_providers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MergedProviderReport" }
+        }
+      }
+    },
+    "SyncConflict": {
+      "type": "object",
+      "required": [
+        "entity_id",
+        "kind",
+        "existing_mask",
+        "incoming_mask",
+        "existing_device",
+        "incoming_device",
+        "detected_at"
+      ],
+      "properties": {
+        "entity_id": { "type": "string" },
+        "kind": { "type": "string" },
+        "existing_mask": { "type": "string" },
+        "incoming_mask": { "type": "string" },
+        "existing_device": { "type": "string" },
+        "incoming_device": { "type": "string" },
+        "detected_at": { "type": "integer", "minimum": 0 },
+        "shared_key_count": { "type": "integer", "minimum": 0 },
+        "existing_key_count": { "type": "integer", "minimum": 0 },
+        "incoming_key_count": { "type": "integer", "minimum": 0 },
+        "new_key_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ConflictResolveRequest": {
+      "type": "object",
+      "description": "Body for POST /api/v1/sync/conflicts/resolve and POST /api/v1/sync/conflicts/{entity_id}/resolve.",
+      "required": ["resolution"],
+      "properties": {
+        "entity_id": { "type": "string" },
+        "resolution": {
+          "type": "string",
+          "enum": ["keep_existing", "keep_incoming", "merge", "delete"]
+        }
+      }
+    },
+    "SyncSnapshotMode": {
+      "type": "string",
+      "description": "Optional query parameter mode for POST /api/v1/sync/snapshot. Default performs device-scoped merge & key deduplication; mode=replace destructively replaces the entire vault.",
+      "enum": ["merge", "replace"]
+    }
+  },
+  "x-v22-endpoints": [
+    "GET /api/v1/node/metrics",
+    "GET /api/v1/storage/overview",
+    "GET /api/v1/storage/scratch",
+    "GET /api/v1/storage/scratch/file",
+    "DELETE /api/v1/storage/scratch",
+    "POST /api/v1/storage/workspaces/{wid}/clean",
+    "PATCH /api/v1/workspaces/{wid}",
+    "DELETE /api/v1/workspaces/{wid}?delete_files=1",
+    "POST /api/v1/storage/prune",
+    "POST /api/v1/sessions/bulk-delete",
+    "POST /api/v1/sessions/{sid}/compact",
+    "POST /api/v1/sessions/{sid}/review",
+    "GET /api/v1/admin/update-policy",
+    "PUT /api/v1/admin/update-policy",
+    "POST /api/v1/admin/upgrade/check",
+    "POST /api/v1/admin/upgrade"
+  ]
+}

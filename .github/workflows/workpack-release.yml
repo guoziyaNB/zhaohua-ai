@@ -1,0 +1,366 @@
+name: WorkPack Hotfix Release
+
+# Builds and publishes standalone MewHub WorkPack hotfix releases (tags like work-v2.0.0.1).
+# Always publishes with --latest=false so older MewHub mobile clients checking /releases/latest
+# are never redirected to a server-only WorkPack tag.
+
+on:
+  push:
+    tags: ['work-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing work-v* tag to build (e.g. work-v2.0.0.1)'
+        required: true
+
+concurrency:
+  group: workpack-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  meta:
+    name: Resolve WorkPack version
+    runs-on: ubuntu-latest
+    outputs:
+      pack_version: ${{ steps.v.outputs.pack_version }}
+      app_version: ${{ steps.v.outputs.app_version }}
+      pack_serial: ${{ steps.v.outputs.pack_serial }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          tag="$TAG"
+          ver="${tag#work-v}"
+          if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Tag '$tag' must match work-vMAJOR.MINOR.PATCH.HOTFIX[-suffix] (e.g. work-v2.0.0.1)"
+            exit 1
+          fi
+          core="${ver%%-*}"
+          IFS=. read -r ma mi pa hf <<< "$core"
+          serial=$(( (ma * 10000 + mi * 100 + pa) * 100 + hf ))
+          pre=false
+          [[ "$ver" == *-* ]] && pre=true
+          {
+            echo "pack_version=$core"
+            echo "app_version=${ma}.${mi}.${pa}"
+            echo "pack_serial=$serial"
+            echo "prerelease=$pre"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building WorkPack $tag -> pack_version=$core (serial=$serial, prerelease=$pre)"
+
+  build-and-publish:
+    name: Build, verify & publish WorkPack
+    needs: [meta]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      PACK_VERSION: ${{ needs.meta.outputs.pack_version }}
+      APP_VERSION: ${{ needs.meta.outputs.app_version }}
+      PACK_SERIAL: ${{ needs.meta.outputs.pack_serial }}
+      PRERELEASE: ${{ needs.meta.outputs.prerelease }}
+      WORKPACK_ED25519_PRIVATE_KEY: ${{ secrets.WORKPACK_ED25519_PRIVATE_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Validate & test Go server
+        shell: bash
+        run: |
+          bash -n server/scripts/install-work.sh
+          jq . server/codex-pins.json > /dev/null
+          jq . server/pricing/model-pricing.json > /dev/null
+          (cd server && go vet ./... && go test -race -count=1 ./...)
+
+      - name: Build & package WorkPacks
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          CHANNEL="stable"
+          if [[ "$PRERELEASE" == "true" ]]; then
+            CHANNEL="beta"
+          fi
+          CODEX_VERSION="$(jq -r '.codex_version' server/codex-pins.json)"
+          RELEASED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          EXPIRES_AT="$(date -u -d '+365 days' +%Y-%m-%dT%H:%M:%SZ)"
+
+          mkdir -p dist workpack-tmp
+
+          declare -A GOOS_MAP=(
+            ["linux-x86_64"]="linux"
+            ["linux-arm64"]="linux"
+            ["darwin-arm64"]="darwin"
+            ["darwin-x86_64"]="darwin"
+          )
+          declare -A GOARCH_MAP=(
+            ["linux-x86_64"]="amd64"
+            ["linux-arm64"]="arm64"
+            ["darwin-arm64"]="arm64"
+            ["darwin-x86_64"]="amd64"
+          )
+
+          for plat in linux-x86_64 linux-arm64 darwin-arm64 darwin-x86_64; do
+            os="${GOOS_MAP[$plat]}"
+            arch="${GOARCH_MAP[$plat]}"
+            stage="workpack-tmp/stage-${plat}"
+            rm -rf "$stage"
+            mkdir -p "${stage}/bin" "${stage}/templates" "${stage}/pricing" "${stage}/schemas"
+
+            codex_url="$(jq -r --arg p "$plat" '.platforms[$p].url' server/codex-pins.json)"
+            codex_sha="$(jq -r --arg p "$plat" '.platforms[$p].sha256' server/codex-pins.json)"
+            codex_bin="$(jq -r --arg p "$plat" '.platforms[$p].binary_name' server/codex-pins.json)"
+            codex_tgz="workpack-tmp/codex-${plat}.tar.gz"
+            codex_ext="workpack-tmp/codex-extract-${plat}"
+            rm -rf "$codex_ext"
+            mkdir -p "$codex_ext"
+
+            echo "Downloading pinned Codex package (${CODEX_VERSION}) for ${plat}..."
+            curl -fSL --retry 3 "$codex_url" -o "$codex_tgz"
+            echo "${codex_sha}  ${codex_tgz}" | sha256sum -c -
+            tar -xzf "$codex_tgz" -C "$codex_ext"
+            if [[ -f "${codex_ext}/bin/codex" ]]; then
+              cp -a "${codex_ext}/." "${stage}/"
+              for dir in "${stage}/bin" "${stage}/codex-resources" "${stage}/codex-path"; do
+                if [[ -d "$dir" ]]; then
+                  find "$dir" -maxdepth 1 -type f -exec chmod +x {} +
+                fi
+              done
+              if [[ ! -x "${stage}/bin/codex" ]]; then
+                echo "::error::Bundled bin/codex missing or not executable for ${plat}"
+                exit 1
+              fi
+              if [[ ! -x "${stage}/bin/codex-code-mode-host" ]]; then
+                echo "::error::Bundled bin/codex-code-mode-host missing or not executable for ${plat}"
+                exit 1
+              fi
+            else
+              if [[ -f "${codex_ext}/${codex_bin}" ]]; then
+                cp "${codex_ext}/${codex_bin}" "${stage}/bin/codex"
+              else
+                found_bin="$(find "$codex_ext" -type f -name 'codex*' | head -n1)"
+                [[ -n "$found_bin" ]] || { echo "::error::Codex binary not found for ${plat}"; exit 1; }
+                cp "$found_bin" "${stage}/bin/codex"
+              fi
+              chmod +x "${stage}/bin/codex"
+            fi
+
+            (
+              cd server
+              for bin in mewhubd mewhubctl mewhub-watchdog; do
+                ldflags="-s -w"
+                if [[ "$bin" == "mewhubd" || "$bin" == "mewhubctl" ]]; then
+                  ldflags="-s -w -X main.version=${PACK_VERSION} -X main.codexVersion=${CODEX_VERSION}"
+                fi
+                CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
+                  go build -trimpath -ldflags="${ldflags}" \
+                  -o "../${stage}/bin/${bin}" "./cmd/${bin}"
+              done
+            )
+            chmod +x "${stage}/bin/mewhubd" "${stage}/bin/mewhubctl" "${stage}/bin/mewhub-watchdog"
+
+            cp -R server/templates/. "${stage}/templates/"
+            cp -R server/pricing/. "${stage}/pricing/"
+            cp -R shared/schemas/. "${stage}/schemas/"
+
+            cat > "${stage}/pack.json" <<EOF
+          {
+            "pack_version": "${PACK_VERSION}",
+            "pack_serial": ${PACK_SERIAL},
+            "codex_version": "${CODEX_VERSION}",
+            "platform": "${plat}",
+            "released_at": "${RELEASED_AT}"
+          }
+          EOF
+
+            tar -czf "dist/MewHub-WorkPack-${PACK_VERSION}-${plat}.tar.gz" -C "$stage" .
+            rm -rf "$stage" "$codex_ext" "$codex_tgz"
+          done
+
+          cp server/scripts/install-work.sh dist/install-work.sh
+          chmod +x dist/install-work.sh
+
+          KEY_ID=""
+          if [[ -n "$WORKPACK_ED25519_PRIVATE_KEY" ]]; then
+            KEY_ID="mewhub-release-ed25519-v1"
+          fi
+
+          python3 - "$PACK_VERSION" "$APP_VERSION" "$PACK_SERIAL" "$CHANNEL" "$RELEASED_AT" "$EXPIRES_AT" "$KEY_ID" "$CODEX_VERSION" "$GITHUB_REPOSITORY" "$TAG" <<'PY'
+          import hashlib, json, os, sys
+
+          (pack_version, app_version, pack_serial, channel, released_at,
+           expires_at, key_id, codex_version, repo, tag) = sys.argv[1:]
+
+          artifacts = {}
+          for plat in ["linux-x86_64", "linux-arm64", "darwin-arm64", "darwin-x86_64"]:
+              name = f"MewHub-WorkPack-{pack_version}-{plat}.tar.gz"
+              path = os.path.join("dist", name)
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b""):
+                      h.update(chunk)
+              artifacts[plat] = {
+                  "url": f"https://github.com/{repo}/releases/download/{tag}/{name}",
+                  "sha256": h.hexdigest(),
+                  "size": os.path.getsize(path),
+              }
+
+          manifest = {
+              "manifest_version": 1,
+              "pack_version": pack_version,
+              "pack_serial": int(pack_serial),
+              "channel": channel,
+              "released_at": released_at,
+              "expires_at": expires_at,
+              "key_id": key_id,
+              "codex_version": codex_version,
+              "compat": {
+                  "min_app_version": app_version,
+                  "protocol_version": 1,
+                  "schema_version": 3,
+              },
+              "artifacts": artifacts,
+          }
+          with open("dist/workpack-manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          PY
+
+          if [[ -n "$WORKPACK_ED25519_PRIVATE_KEY" ]]; then
+            cat > workpack-tmp/sign.go <<'GOEOF'
+          package main
+
+          import (
+          	"crypto/ed25519"
+          	"encoding/base64"
+          	"encoding/hex"
+          	"fmt"
+          	"os"
+          	"strings"
+          )
+
+          func decodeKey(s string) ([]byte, error) {
+          	s = strings.TrimSpace(s)
+          	if raw, err := hex.DecodeString(s); err == nil && (len(raw) == ed25519.SeedSize || len(raw) == ed25519.PrivateKeySize) {
+          		return raw, nil
+          	}
+          	norm := strings.TrimRight(strings.NewReplacer("-", "+", "_", "/").Replace(s), "=")
+          	return base64.RawStdEncoding.DecodeString(norm)
+          }
+
+          func main() {
+          	rawKey, err := decodeKey(os.Getenv("WORKPACK_ED25519_PRIVATE_KEY"))
+          	if err != nil {
+          		fmt.Fprintf(os.Stderr, "decode key: %v\n", err)
+          		os.Exit(1)
+          	}
+          	var priv ed25519.PrivateKey
+          	switch len(rawKey) {
+          	case ed25519.SeedSize:
+          		priv = ed25519.NewKeyFromSeed(rawKey)
+          	case ed25519.PrivateKeySize:
+          		priv = ed25519.PrivateKey(rawKey)
+          	default:
+          		fmt.Fprintf(os.Stderr, "invalid Ed25519 key length: %d\n", len(rawKey))
+          		os.Exit(1)
+          	}
+          	payload, err := os.ReadFile(os.Args[1])
+          	if err != nil {
+          		fmt.Fprintf(os.Stderr, "read manifest: %v\n", err)
+          		os.Exit(1)
+          	}
+          	sig := ed25519.Sign(priv, payload)
+          	if err := os.WriteFile(os.Args[2], []byte(base64.RawURLEncoding.EncodeToString(sig)+"\n"), 0o644); err != nil {
+          		fmt.Fprintf(os.Stderr, "write sig: %v\n", err)
+          		os.Exit(1)
+          	}
+          }
+          GOEOF
+            go run workpack-tmp/sign.go dist/workpack-manifest.json dist/workpack-manifest.json.sig
+          else
+            echo "::notice::WORKPACK_ED25519_PRIVATE_KEY not configured; skipping workpack-manifest.json.sig."
+          fi
+
+          (
+            cd dist
+            files=(./MewHub-WorkPack-*.tar.gz ./workpack-manifest.json ./install-work.sh)
+            if [[ -s ./workpack-manifest.json.sig ]]; then
+              files+=(./workpack-manifest.json.sig)
+            fi
+            sha256sum "${files[@]}" | sort > SHA256SUMS-workpack.txt
+          )
+
+      - name: Verify & publish WorkPack release (non-latest)
+        working-directory: dist
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          workpack=(
+            "./MewHub-WorkPack-${PACK_VERSION}-linux-x86_64.tar.gz"
+            "./MewHub-WorkPack-${PACK_VERSION}-linux-arm64.tar.gz"
+            "./MewHub-WorkPack-${PACK_VERSION}-darwin-arm64.tar.gz"
+            "./MewHub-WorkPack-${PACK_VERSION}-darwin-x86_64.tar.gz"
+            "./workpack-manifest.json"
+            "./install-work.sh"
+          )
+          if [[ -s ./workpack-manifest.json.sig ]]; then
+            workpack+=("./workpack-manifest.json.sig")
+          fi
+          assets=("${workpack[@]}" ./SHA256SUMS-workpack.txt)
+          for file in "${assets[@]}"; do
+            if [[ ! -s "$file" ]]; then echo "::error::Missing or empty: $file"; exit 1; fi
+          done
+          sha256sum "${workpack[@]}" | sort | diff -u <(sort SHA256SUMS-workpack.txt) -
+
+          {
+            echo "## MewHub WorkPack ${PACK_VERSION}"
+            echo
+            echo "Standalone remote WorkPack hotfix release (bundled Codex CLI + \`mewhubd\` / \`mewhubctl\` / \`mewhub-watchdog\`)."
+            echo
+            echo "| Platform | File |"
+            echo "|---|---|"
+            echo "| Linux x86_64 | \`MewHub-WorkPack-${PACK_VERSION}-linux-x86_64.tar.gz\` |"
+            echo "| Linux ARM64 | \`MewHub-WorkPack-${PACK_VERSION}-linux-arm64.tar.gz\` |"
+            echo "| macOS Apple Silicon | \`MewHub-WorkPack-${PACK_VERSION}-darwin-arm64.tar.gz\` |"
+            echo "| macOS Intel | \`MewHub-WorkPack-${PACK_VERSION}-darwin-x86_64.tar.gz\` |"
+            echo "| Bootstrap & Manifest | \`install-work.sh\` & \`workpack-manifest.json\` |"
+            echo
+            echo "SHA-256 checksums: \`SHA256SUMS-workpack.txt\`."
+          } > ../workpack-notes.md
+
+          state=$(gh api graphql -F owner='{owner}' -F repo='{repo}' -f tag="$TAG" \
+            -f query='query($owner:String!, $repo:String!, $tag:String!) {
+              repository(owner:$owner, name:$repo) { release(tagName:$tag) { isDraft } }
+            }' --jq '.data.repository.release | if . == null then "new" elif .isDraft then "draft" else "published" end')
+          case "$state" in
+            new) gh release create "$TAG" --verify-tag --draft --latest=false --prerelease="$PRERELEASE" \
+                   --title "MewHub WorkPack $TAG" --notes-file ../workpack-notes.md --generate-notes ;;
+            draft) echo "Resuming draft for $TAG" ;;
+            *) echo "::error::Refusing to change a non-draft release: $TAG ($state)"; exit 1 ;;
+          esac
+
+          gh release upload "$TAG" "${assets[@]}" --clobber
+
+          { cat SHA256SUMS-workpack.txt; sha256sum ./SHA256SUMS-workpack.txt; } | sort > "$RUNNER_TEMP/expected.sha256"
+          gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | "\(.digest | ltrimstr("sha256:"))  ./\(.name)"' \
+            | sort | diff -u "$RUNNER_TEMP/expected.sha256" -
+
+          gh release edit "$TAG" --draft=false --latest=false --prerelease="$PRERELEASE"

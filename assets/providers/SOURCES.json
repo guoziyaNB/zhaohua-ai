@@ -1,0 +1,122 @@
+[
+  {
+    "id": "p-zhaohua",
+    "website": "https://newapi.zhaohua.fun",
+    "source": "ZhaoHua team poster, traced flower",
+    "sha256": "ef4ad0613dddcc04e8ced0fde1688c95fe72cbe40bef96a49090c4f46169cbc5",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-anthropic",
+    "website": "https://www.anthropic.com",
+    "source": "Nano Banana HD 512x512 full-bleed Anthropic/Claude starburst emblem on warm terracotta gradient",
+    "sha256": "aa6d45b0d3c5bf8ae8d8560d2b14a067b420a0901d6c8966096674265ef82cf7",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-gemini",
+    "website": "https://gemini.google.com",
+    "source": "Nano Banana HD 512x512 full-bleed Google Gemini 4-point gradient star on pearl-sky backdrop",
+    "sha256": "8719076b7f45d383a4221c0cbb454b0aed5474ec5ed401ddff689833fd8e095d",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-deepseek",
+    "website": "https://www.deepseek.com",
+    "source": "Nano Banana HD 512x512 full-bleed DeepSeek stylized whale emblem on royal cobalt blue gradient",
+    "sha256": "d11a3c922e573cc747b92d031ad1f0735e6b1426fd23ecd4b17e6ae99fd9f46b",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-openrouter",
+    "website": "https://openrouter.ai",
+    "source": "Nano Banana HD 512x512 full-bleed OpenRouter branching routing arrows on deep indigo-slate gradient",
+    "sha256": "ea4a3a46bad169c778c208f30f51618a57ca53660fe257c99e6732e58aacd218",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-siliconflow",
+    "website": "https://www.siliconflow.cn",
+    "source": "Nano Banana HD 512x512 full-bleed SiliconFlow stepped flowing S-wave mark on electric violet gradient",
+    "sha256": "e8214333f7bb45d758bd4a47b363fe5308e331268074ae4649f7ebc5d771765d",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-moonshot",
+    "website": "https://www.moonshot.cn",
+    "source": "Nano Banana HD 512x512 full-bleed Moonshot AI / Kimi crescent-K cosmos emblem on midnight navy gradient",
+    "sha256": "f4758eb5e6736248705f10c861906b2bb376280deeb61d938787fc2192804d2a",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-dashscope",
+    "website": "https://www.aliyun.com/product/bailian",
+    "source": "Nano Banana HD 512x512 full-bleed Alibaba Cloud Bailian / Qwen faceted AI prism emblem on indigo-violet gradient",
+    "sha256": "fdd828b7a764ad3cd15724fdc0670518ade5f2721f639ee6bd326a65ab5086ee",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-volc",
+    "website": "https://www.volcengine.com",
+    "source": "Nano Banana HD 512x512 full-bleed Volcengine multi-faceted cobalt-cyan-coral mountain prism on sky-pearl backdrop",
+    "sha256": "f833d2c5567fa85317f9fe5c5013a3c341b6e3946e5df3990224a633a42266df",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-zhipu",
+    "website": "https://www.bigmodel.cn",
+    "source": "Nano Banana HD 512x512 full-bleed Zhipu AI / GLM geometric Z neural emblem on electric sapphire blue gradient",
+    "sha256": "8beb22098fdcb41fc4c20fdb205a11cddd7463c23cfbbf808fab6e8d0606e351",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-xai",
+    "website": "https://x.ai",
+    "source": "Nano Banana HD 512x512 full-bleed xAI minimalist solid slash-X emblem on matte obsidian-graphite gradient",
+    "sha256": "edb36be7c28fd55342f3400fbc6d17619f05fad5892d4de4bcb190694b242632",
+    "size": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "p-openai",
+    "website": "https://platform.openai.com/docs",
+    "source": "Nano Banana HD 512x512 full-bleed OpenAI 6-petal blossom emblem on obsidian-emerald gradient",
+    "sha256": "3bd4f13795fa48e3478eab81465c47d9934c272389ddbe9c142ae9b5e99f522b",
+    "size": [
+      512,
+      512
+    ]
+  }
+]
