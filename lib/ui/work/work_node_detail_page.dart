@@ -3564,7 +3564,6 @@ class _VersionStatusHeroBanner extends StatelessWidget {
     required this.rateLimitCooldownText,
     required this.lastCheckAtMs,
     required this.showCooldownInline,
-    this.onOpenRelease,
   });
 
   final WorkVersionAssessment assessment;
@@ -3580,7 +3579,6 @@ class _VersionStatusHeroBanner extends StatelessWidget {
   final String rateLimitCooldownText;
   final int lastCheckAtMs;
   final bool showCooldownInline;
-  final VoidCallback? onOpenRelease;
 
   @override
   Widget build(BuildContext context) {
@@ -3593,7 +3591,6 @@ class _VersionStatusHeroBanner extends StatelessWidget {
     final String subtitle;
     final IconData icon;
     final Color accent;
-    var showReleaseAction = false;
 
     if (!isOnline) {
       accent = scheme.onSurfaceVariant;
@@ -3637,7 +3634,6 @@ class _VersionStatusHeroBanner extends StatelessWidget {
       icon = Icons.info_outline_rounded;
       title = t('建议更新本地 朝花 AI 客户端', 'Update local ZhaoHua AI app');
       subtitle = t(assessment.summaryZh, assessment.summaryEn);
-      showReleaseAction = onOpenRelease != null;
     } else if (packError.isNotEmpty) {
       accent = scheme.error;
       icon = Icons.error_outline_rounded;
@@ -3717,18 +3713,6 @@ class _VersionStatusHeroBanner extends StatelessWidget {
               ),
             ],
           ),
-          if (showReleaseAction) ...[
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
-                onPressed: onOpenRelease,
-                icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                label: Text(t('前往下载新版客户端', 'Download client update')),
-              ),
-            ),
-          ],
         ],
       ),
     );
