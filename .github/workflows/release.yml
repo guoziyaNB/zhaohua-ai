@@ -777,7 +777,11 @@ jobs:
             echo
             echo "> **macOS note:** \`ZhaoHuaAI-$VERSION-macos.zip\` is currently unsigned. On first launch, right-click \`ZhaoHua AI.app\` → **Open**, or run \`xattr -cr 'ZhaoHua AI.app'\`."
             echo
-            echo "SHA-256 checksums: \`SHA256SUMS.txt\` (combined) and per-platform \`SHA256SUMS-{android,ios,windows,linux,macos,workpack}.txt\`."
+            echo "### SHA-256 checksums"
+            echo
+            echo '```text'
+            cat dist/SHA256SUMS-{android,ios,windows,linux,macos,workpack}.txt | sort
+            echo '```'
           } > notes.md
 
       - name: Verify packages and publish the complete draft
@@ -825,7 +829,7 @@ jobs:
           sha256sum "$macos" | diff -u SHA256SUMS-macos.txt -
           sha256sum "${workpack[@]}" | sort | diff -u <(sort SHA256SUMS-workpack.txt) -
           cat "${per_platform_sums[@]}" | sort > SHA256SUMS.txt
-          assets=("${android[@]}" "$ios" "$windows" "${linux[@]}" "$macos" "${workpack[@]}" "${per_platform_sums[@]}" ./SHA256SUMS.txt)
+          assets=("${android[@]}" "$ios" "$windows" "${linux[@]}" "$macos" "${workpack[@]}")
 
           # A null release is different from a failed lookup. Never overwrite a public release on retry.
           state=$(gh api graphql -F owner='{owner}' -F repo='{repo}' -f tag="$TAG" \
@@ -840,8 +844,8 @@ jobs:
           esac
           gh release upload "$TAG" "${assets[@]}" --clobber
 
-          # Compare GitHub's digest for every uploaded asset (including the checksum files) before going public.
-          { cat SHA256SUMS.txt; sha256sum "${per_platform_sums[@]}" ./SHA256SUMS.txt; } | sort > "$RUNNER_TEMP/expected.sha256"
+          # Compare GitHub's digest for every uploaded installer. Checksum text is kept in release notes, not Assets.
+          cat SHA256SUMS.txt | sort > "$RUNNER_TEMP/expected.sha256"
           gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | "\(.digest | ltrimstr("sha256:"))  ./\(.name)"' \
             | sort | diff -u "$RUNNER_TEMP/expected.sha256" -
           gh release edit "$TAG" --draft=false --prerelease="$PRERELEASE"
