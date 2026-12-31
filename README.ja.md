@@ -183,7 +183,7 @@ flowchart LR
 | **Android** | `ZhaoHuaAI-<version>-android-arm64-v8a.apk` | 大多数の端末向け。迷ったら `*-universal.apk`（`.aab` も配布） |
 | **iOS** | `ZhaoHuaAI-<version>-ios-unsigned.ipa` | 未署名。AltStore / SideStore / Sideloadly / TrollStore で署名して導入 |
 | **Windows x64** | `ZhaoHuaAI-<version>-windows-x64.zip` | ポータブル ZIP（展開してそのまま起動） |
-| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | `bundle/`・`mewhub.desktop`・`icon.png` を同梱 |
+| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | `bundle/`・`mewhub` launcher, `install.sh`, `mewhub.desktop`・icon を同梱 |
 | **macOS** | `ZhaoHuaAI-<version>-macos.zip` | 未署名 `ZhaoHuaAI.app`。初回起動は右クリック → **開く**、または `xattr -cr ZhaoHuaAI.app` を実行 |
 
 **リモートワークモードサーバー（Linux / macOS）：** アプリ内の **SSH 自動デプロイ** を推奨しますが、サーバー上で直接実行することも可能です：

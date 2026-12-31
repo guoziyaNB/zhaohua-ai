@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mewhub/core/accent_colors.dart';
 import 'package:mewhub/core/i18n.dart';
+import 'package:mewhub/data/settings.dart';
 import 'package:mewhub/ui/theme.dart';
 import 'package:mewhub/ui/widgets/code_block.dart';
 import 'package:mewhub/ui/widgets/common.dart';
@@ -21,6 +22,21 @@ double _hueGap(Color a, Color b) {
 }
 
 void main() {
+  test('new theme defaults use dusty rose without changing saved palette indices', () {
+    expect(defaultAccentIndex, 1);
+    expect(AppSettings.initial().accentIndex, defaultAccentIndex);
+    expect(AppSettings.fromJson(const {}).accentIndex, defaultAccentIndex);
+    expect(AppSettings.fromJson(const {'accentIndex': 0}).accentIndex, 0);
+    expect(accentPresetAt(defaultAccentIndex).nameZh, '玫瑰雾粉');
+    expect(MewTheme.defaultLight.colorScheme.primary, accentColors[1]);
+    expect(MewTheme.defaultDark.colorScheme.primary, Color.lerp(accentColors[1], Colors.white, 0.18));
+    expect(MewTheme.light(0).colorScheme.primary, accentColors[0]);
+    expect(
+      MewThemeColors.resolve(ThemeData.light()).accentSoft,
+      MewThemeColors.forAccent(accentColors[1], Brightness.light).accentSoft,
+    );
+  });
+
   test('Caramel keeps the designed milk palette exactly', () {
     final light = MewTheme.light(0);
     expect(light.colorScheme.surface, MewColors.cream);

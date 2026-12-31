@@ -385,7 +385,7 @@ class ComposerState extends State<Composer> {
                             onSubmitted: (s.display.sendOnEnter && !MewDesktop.isDesktop) ? (_) => _send() : null,
                             style: TextStyle(fontSize: 15.5 * s.display.fontScale, height: 1.45),
                             decoration: InputDecoration(
-                              hintText: t('和 MewBot 说点什么…', 'Message MewBot…'),
+                              hintText: t('和 ZhaoHuaBot 说点什么…', 'Message ZhaoHuaBot…'),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,

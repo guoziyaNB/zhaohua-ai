@@ -193,7 +193,7 @@ class _AssistantCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              a.name.isEmpty ? 'MewBot' : a.name,
+              a.name.isEmpty ? 'ZhaoHuaBot' : a.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),

@@ -272,7 +272,7 @@ jobs:
           retention-days: 14
 
   linux:
-    name: Linux x64 tar.gz
+    name: Linux x64 (tar.gz + .deb)
     needs: [meta, test]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -301,13 +301,92 @@ jobs:
           VERSION: ${{ needs.meta.outputs.version }}
           BUILD: ${{ needs.meta.outputs.build }}
         run: |
+          set -euo pipefail
           flutter build linux --release --build-name="$VERSION" --build-number="$BUILD"
+
+          BUNDLE_DIR="build/linux/x64/release/bundle"
+          PLUGIN_SO="${BUNDLE_DIR}/lib/libflutter_secure_storage_linux_plugin.so"
+          if [ -f "$PLUGIN_SO" ]; then
+            while read -r soname arrow resolved _; do
+              if [ "$arrow" = "=>" ] && [ -f "$resolved" ]; then
+                case "$soname" in
+                  libjsoncpp.so*|libsecret-1.so*)
+                    echo "Bundling $soname from $resolved"
+                    cp -L "$resolved" "${BUNDLE_DIR}/lib/${soname}"
+                    ;;
+                esac
+              fi
+            done < <(ldd "$PLUGIN_SO")
+          else
+            echo "::warning::${PLUGIN_SO} not found; skipping libjsoncpp/libsecret bundling"
+          fi
+
+          rm -rf dist linux-stage deb-root
           mkdir -p dist linux-stage/bundle
-          cp -a build/linux/x64/release/bundle/. linux-stage/bundle/
+          cp -a "${BUNDLE_DIR}/." linux-stage/bundle/
+          cp linux/packaging/mewhub-launch.sh linux-stage/mewhub
+          cp linux/packaging/install.sh linux-stage/install.sh
+          cp linux/packaging/uninstall.sh linux-stage/uninstall.sh
+          chmod 0755 linux-stage/mewhub linux-stage/install.sh linux-stage/uninstall.sh
           cp linux/packaging/mewhub.desktop linux-stage/fun.zhaohua.chat.desktop
           cp linux/packaging/mewhub.png linux-stage/mewhub.png
           tar -czf "dist/ZhaoHuaAI-$VERSION-linux-x64.tar.gz" -C linux-stage .
-          (cd dist && sha256sum ./*.tar.gz > SHA256SUMS-linux.txt)
+
+          mkdir -p deb-root/DEBIAN \
+            deb-root/opt/mewhub-client/bundle \
+            deb-root/usr/bin \
+            deb-root/usr/share/applications \
+            deb-root/usr/share/icons/hicolor/256x256/apps
+          chmod 0755 deb-root/DEBIAN
+          cp -a "${BUNDLE_DIR}/." deb-root/opt/mewhub-client/bundle/
+          cp linux/packaging/mewhub-launch.sh deb-root/opt/mewhub-client/mewhub
+          chmod 0755 deb-root/opt/mewhub-client/mewhub
+          ln -s /opt/mewhub-client/mewhub deb-root/usr/bin/mewhub
+          cp linux/packaging/mewhub.png deb-root/usr/share/icons/hicolor/256x256/apps/mewhub.png
+          chmod 0644 deb-root/usr/share/icons/hicolor/256x256/apps/mewhub.png
+          cat > deb-root/usr/share/applications/fun.zhaohua.chat.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Version=1.0
+          Name=ZhaoHua AI
+          Name[zh]=朝花 AI
+          Comment=ZhaoHua AI Chat & Remote Work Client
+          Exec=/usr/bin/mewhub %U
+          Icon=mewhub
+          Terminal=false
+          Categories=Utility;Development;Network;
+          StartupWMClass=fun.zhaohua.chat
+          EOF
+          chmod 0644 deb-root/usr/share/applications/fun.zhaohua.chat.desktop
+          cat > deb-root/DEBIAN/control <<EOF
+          Package: zhaohua-ai
+          Version: ${VERSION}
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Maintainer: Mizaawa <https://github.com/mizaawa/mewhub>
+          Depends: libc6, libgtk-3-0 | libgtk-3-0t64, libglib2.0-0 | libglib2.0-0t64
+          Recommends: xdg-utils, libsecret-1-0
+          Description: ZhaoHua AI Chat & Remote Work Client
+          EOF
+          chmod 0644 deb-root/DEBIAN/control
+          for hook in postinst postrm; do
+            cat > "deb-root/DEBIAN/${hook}" <<'EOF'
+          #!/bin/sh
+          set -e
+          if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+          fi
+          if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+          fi
+          exit 0
+          EOF
+            chmod 0755 "deb-root/DEBIAN/${hook}"
+          done
+          dpkg-deb --build --root-owner-group deb-root "dist/ZhaoHuaAI-$VERSION-linux-amd64.deb"
+
+          (cd dist && sha256sum ./*.tar.gz ./*.deb | sort > SHA256SUMS-linux.txt)
           ls -la dist
 
       - uses: actions/upload-artifact@v7
@@ -687,8 +766,9 @@ jobs:
             fi
             echo "| iOS, unsigned (sign before installing) | \`ZhaoHuaAI-$VERSION-ios-unsigned.ipa\` |"
             echo "| Windows x64 (portable ZIP) | \`ZhaoHuaAI-$VERSION-windows-x64.zip\` |"
-            echo "| Linux x64 (bundle + .desktop + icon) | \`ZhaoHuaAI-$VERSION-linux-x64.tar.gz\` |"
+            echo "| Linux x64 (bundle + installer) | \`ZhaoHuaAI-$VERSION-linux-x64.tar.gz\` |"
             echo "| macOS, unsigned (\`ZhaoHua AI.app\`) | \`ZhaoHuaAI-$VERSION-macos.zip\` |"
+            echo "| Linux x64 (Debian/Ubuntu package) | \`ZhaoHuaAI-$VERSION-linux-amd64.deb\` |"
             echo "| WorkPack, Linux x86_64 (VPS/Server) | \`MewHub-WorkPack-$VERSION-linux-x86_64.tar.gz\` |"
             echo "| WorkPack, Linux ARM64 (VPS/NAS/Pi) | \`MewHub-WorkPack-$VERSION-linux-arm64.tar.gz\` |"
             echo "| WorkPack, macOS Apple Silicon | \`MewHub-WorkPack-$VERSION-darwin-arm64.tar.gz\` |"
@@ -719,7 +799,7 @@ jobs:
           if [ "$mode" = signed ]; then android+=("$prefix-android.aab"); fi
           ios="$prefix-ios-unsigned.ipa"
           windows="$prefix-windows-x64.zip"
-          linux="$prefix-linux-x64.tar.gz"
+          linux=("$prefix-linux-x64.tar.gz" "$prefix-linux-amd64.deb")
           macos="$prefix-macos.zip"
           workpack=(
             "./MewHub-WorkPack-$VERSION-linux-x86_64.tar.gz"
@@ -733,7 +813,7 @@ jobs:
             workpack+=("./workpack-manifest.json.sig")
           fi
           per_platform_sums=(./SHA256SUMS-{android,ios,windows,linux,macos,workpack}.txt)
-          for file in "${android[@]}" "$ios" "$windows" "$linux" "$macos" "${workpack[@]}" "${per_platform_sums[@]}"; do
+          for file in "${android[@]}" "$ios" "$windows" "${linux[@]}" "$macos" "${workpack[@]}" "${per_platform_sums[@]}"; do
             if [[ ! -s "$file" ]]; then echo "::error::Missing or empty: $file"; exit 1; fi
           done
           sed -i -e 's/\r$//' -e 's/^\([0-9a-f]\{64\}\) \*\.\//\1  .\//' SHA256SUMS-windows.txt
@@ -741,11 +821,11 @@ jobs:
           sha256sum "${android[@]}" | sort | diff -u <(sort SHA256SUMS-android.txt) -
           sha256sum "$ios" | diff -u SHA256SUMS-ios.txt -
           sha256sum "$windows" | diff -u SHA256SUMS-windows.txt -
-          sha256sum "$linux" | diff -u SHA256SUMS-linux.txt -
+          sha256sum "${linux[@]}" | sort | diff -u <(sort SHA256SUMS-linux.txt) -
           sha256sum "$macos" | diff -u SHA256SUMS-macos.txt -
           sha256sum "${workpack[@]}" | sort | diff -u <(sort SHA256SUMS-workpack.txt) -
           cat "${per_platform_sums[@]}" | sort > SHA256SUMS.txt
-          assets=("${android[@]}" "$ios" "$windows" "$linux" "$macos" "${workpack[@]}" "${per_platform_sums[@]}" ./SHA256SUMS.txt)
+          assets=("${android[@]}" "$ios" "$windows" "${linux[@]}" "$macos" "${workpack[@]}" "${per_platform_sums[@]}" ./SHA256SUMS.txt)
 
           # A null release is different from a failed lookup. Never overwrite a public release on retry.
           state=$(gh api graphql -F owner='{owner}' -F repo='{repo}' -f tag="$TAG" \

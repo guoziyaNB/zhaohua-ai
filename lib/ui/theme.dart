@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/accent_colors.dart';
 
-/// MewHub palette: warm milk-white surfaces with a soft caramel / latte accent.
+/// Base palette: warm milk-white surfaces, re-tinted to the selected accent.
 ///
 /// These are the colours as designed around Caramel. Every theme reads them
 /// through [mewRetint], so surfaces, text and lines follow the chosen accent.
@@ -135,11 +135,12 @@ class MewThemeColors extends ThemeExtension<MewThemeColors> {
   /// Ambient drop shadow base colour.
   final Color shadowColor;
 
-  /// Colours of the surrounding theme; plain themes (tests, previews) get Caramel.
+  /// Colours of the surrounding theme; plain themes (tests, previews) get Dusty Rose.
   static MewThemeColors of(BuildContext context) => resolve(Theme.of(context));
 
   static MewThemeColors resolve(ThemeData theme) =>
-      theme.extension<MewThemeColors>() ?? MewThemeColors.forAccent(MewColors.caramel, theme.brightness);
+      theme.extension<MewThemeColors>() ??
+      MewThemeColors.forAccent(accentColorAt(defaultAccentIndex), theme.brightness);
 
   @override
   MewThemeColors copyWith({
@@ -827,6 +828,9 @@ class _ScrollbarColorProperty implements WidgetStateProperty<Color> {
 }
 
 class MewTheme {
+  static ThemeData get defaultLight => light(defaultAccentIndex);
+  static ThemeData get defaultDark => dark(defaultAccentIndex);
+
   static ThemeData light(int accent) => _build(Brightness.light, accentColorAt(accent));
   static ThemeData dark(int accent) => _build(Brightness.dark, accentColorAt(accent));
 

@@ -334,7 +334,7 @@ class MessageBubble extends StatelessWidget {
   Widget _assistantHeader(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final name = assistant.name.trim().isEmpty ? 'MewBot' : assistant.name.trim();
+    final name = assistant.name.trim().isEmpty ? 'ZhaoHuaBot' : assistant.name.trim();
     final model = m.modelName?.trim() ?? '';
     final showModel = display.showModelName && model.isNotEmpty && model != name;
     final time = display.showTimestamps ? formatTime(m.createdAt) : '';

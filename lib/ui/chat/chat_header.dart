@@ -53,7 +53,7 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
     final dark = theme.brightness == Brightness.dark;
     final narrow = MediaQuery.sizeOf(context).width < 400;
     final leading = inMap || onDrawer != null || onToggleSidebar != null;
-    final subtitle = '${assistant.isEmpty ? 'MewBot' : assistant} / ${model ?? t('选择模型', 'Pick model')}';
+    final subtitle = '${assistant.isEmpty ? 'ZhaoHuaBot' : assistant} / ${model ?? t('选择模型', 'Pick model')}';
     final vendor = provider?.isNotEmpty == true ? ' ($provider)' : '';
     final hint = t('切换模型', 'Switch model');
     final disableAnim = MewMotion.reduceMotion(context);

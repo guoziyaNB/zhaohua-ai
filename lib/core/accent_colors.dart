@@ -15,6 +15,8 @@ class AccentPreset {
 
 /// Curated theme accents offered in Settings & Display, in stored-index order.
 /// Indices 0..5 preserve the original six accents for backward compatibility.
+const defaultAccentIndex = 1; // Dusty Rose; stored indices remain unchanged.
+
 const accentPresets = <AccentPreset>[
   AccentPreset(color: Color(0xFFB07D52), nameZh: '焦糖拿铁', nameEn: 'Caramel'),
   AccentPreset(color: Color(0xFFC48A9A), nameZh: '玫瑰雾粉', nameEn: 'Dusty Rose'),

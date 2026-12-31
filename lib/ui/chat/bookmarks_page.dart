@@ -183,7 +183,7 @@ class _BookmarkCard extends StatelessWidget {
     final title = entry.conversationTitle.trim().isEmpty ? t('对话', 'Chat') : entry.conversationTitle.trim();
     final roleLabel = isUser
         ? t('我', 'You')
-        : (entry.message.modelName?.trim().isNotEmpty == true ? entry.message.modelName!.trim() : 'MewBot');
+        : (entry.message.modelName?.trim().isNotEmpty == true ? entry.message.modelName!.trim() : 'ZhaoHuaBot');
     final preview = entry.message.text.trim().isEmpty
         ? t('[非文本消息]', '[Attachment message]')
         : entry.message.text.trim();

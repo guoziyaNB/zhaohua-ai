@@ -11,6 +11,7 @@ import '../../core/release_update.dart';
 import '../../core/util.dart';
 import '../../data/chat_folder.dart';
 import '../../data/usage_statistics.dart';
+import '../../data/zhaohua_account.dart';
 import '../../state/app_state.dart';
 import '../../work/work.dart';
 import '../theme.dart';
@@ -952,7 +953,9 @@ class SidebarQuickLinks extends StatelessWidget {
 }
 
 class SidebarTodayUsage extends StatefulWidget {
-  const SidebarTodayUsage({super.key});
+  const SidebarTodayUsage({super.key, this.account, this.syncFailed = false});
+  final ZhaoHuaAccount? account;
+  final bool syncFailed;
 
   @override
   State<SidebarTodayUsage> createState() => _SidebarTodayUsageState();
@@ -1081,6 +1084,27 @@ class _SidebarTodayUsageState extends State<SidebarTodayUsage> {
                       ),
                       const SizedBox(height: 3),
                       _usageLabel(context, scheme.secondary, t('缓存读取', 'Cache read'), cached),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.account?.wallet == null
+                            ? t(
+                                '朝花余额：${widget.syncFailed ? '同步失败' : '未同步'}',
+                                'ZhaoHua balance: ${widget.syncFailed ? 'sync failed' : 'not synced'}',
+                              )
+                            : t('朝花余额：${widget.account!.wallet}', 'ZhaoHua balance: ${widget.account!.wallet}'),
+                        key: const ValueKey('zhaohua-wallet-sidebar'),
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                      Text(
+                        widget.account?.today == null
+                            ? t(
+                                '今日实付：${widget.syncFailed ? '同步失败' : '未同步'}',
+                                'Today charged: ${widget.syncFailed ? 'sync failed' : 'not synced'}',
+                              )
+                            : t('今日实付：${widget.account!.today}', 'Today charged: ${widget.account!.today}'),
+                        key: const ValueKey('zhaohua-today-sidebar'),
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
                     ],
                   );
                 },

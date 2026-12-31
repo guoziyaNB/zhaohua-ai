@@ -183,7 +183,7 @@ All three single-agent instances coexist cleanly on the same host with separate 
 | **Android** | `ZhaoHuaAI-<version>-android-arm64-v8a.apk` | Most modern phones; use `*-universal.apk` if unsure (`.aab` also published) |
 | **iOS** | `ZhaoHuaAI-<version>-ios-unsigned.ipa` | Unsigned — sideload via AltStore, SideStore, Sideloadly, or TrollStore |
 | **Windows x64** | `ZhaoHuaAI-<version>-windows-x64.zip` | Portable ZIP — extract and run |
-| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | Includes `bundle/`, `mewhub.desktop`, and `icon.png` |
+| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | Includes `bundle/`, `ZhaoHuaAI-<version>-linux-amd64.deb`, `mewhub` launcher, `install.sh`, `mewhub.desktop`, and icon |
 | **macOS** | `ZhaoHuaAI-<version>-macos.zip` | Unsigned `ZhaoHuaAI.app` — first launch: right-click → **Open**, or run `xattr -cr ZhaoHuaAI.app` |
 
 **Remote Work Mode Server (Linux / macOS):** Recommended via in-app **SSH Auto-Deploy**, or install directly on your server:

@@ -11,6 +11,8 @@ import '../../core/util.dart';
 import '../../data/assistant.dart';
 import '../../data/chat_folder.dart';
 import '../../data/database.dart';
+import '../../data/provider_branding.dart';
+import '../../data/zhaohua_account.dart';
 import '../../state/app_state.dart';
 import '../../state/settings_store.dart';
 import '../../work/work.dart';
@@ -40,6 +42,11 @@ class ChatDrawer extends StatefulWidget {
 }
 
 class _ChatDrawerState extends State<ChatDrawer> {
+  ZhaoHuaAccount? _remoteAccount;
+  String? _accountKey;
+  bool _accountFailed = false;
+  Timer? _accountTimer;
+  int _accountEpoch = 0;
   String? _selectedFolderId;
   String? _menuOpenId;
   AppWorkspaceMode? _browseMode;
@@ -48,8 +55,51 @@ class _ChatDrawerState extends State<ChatDrawer> {
 
   @override
   void dispose() {
+    _accountTimer?.cancel();
+    _accountEpoch++;
     _historyScroll.dispose();
     super.dispose();
+  }
+
+  void _scheduleAccountRefresh() {
+    final provider = context.read<SettingsStore>().value.providers.where((p) => p.id == zhaohuaProviderId).firstOrNull;
+    final key = provider?.keys.firstOrNull ?? '';
+    if (_accountKey == key && (_accountTimer != null || key.isEmpty)) return;
+    _accountTimer?.cancel();
+    _accountKey = key;
+    _accountEpoch++;
+    _remoteAccount = null;
+    _accountFailed = false;
+    if (key.isEmpty) return;
+    var pending = false;
+    void refresh() {
+      if (pending) return;
+      pending = true;
+      final epoch = _accountEpoch;
+      queryZhaoHuaAccount(key, providerId: zhaohuaProviderId)
+          .then((account) {
+            if (mounted && epoch == _accountEpoch) {
+              setState(() {
+                _remoteAccount = account;
+                _accountFailed = false;
+              });
+            }
+          })
+          .catchError((Object _) {
+            if (mounted && epoch == _accountEpoch) {
+              setState(() {
+                _remoteAccount = null;
+                _accountFailed = true;
+              });
+            }
+          })
+          .whenComplete(() => pending = false);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) refresh();
+    });
+    _accountTimer = Timer.periodic(const Duration(minutes: 1), (_) => refresh());
   }
 
   void _close() {
@@ -68,12 +118,21 @@ class _ChatDrawerState extends State<ChatDrawer> {
   }
 
   void _navigate(String route) {
-    _close();
+    FocusManager.instance.primaryFocus?.unfocus();
+    final navigator = Navigator.of(context);
+    if (!widget.embedded) {
+      final scaffold = Scaffold.maybeOf(context);
+      if (scaffold != null && scaffold.isDrawerOpen) {
+        scaffold.closeDrawer();
+      } else {
+        navigator.maybePop();
+      }
+    }
     if (route == '/favorites') {
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BookmarksPage()));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const BookmarksPage()));
       return;
     }
-    Navigator.of(context).pushNamed(route);
+    navigator.pushNamed(route);
   }
 
   Future<void> _createFolder(AppState app) async {
@@ -326,12 +385,23 @@ class _ChatDrawerState extends State<ChatDrawer> {
       }
     }
 
+    // Do not poll the relay while the drawer shows the remote Work workspace.
+    if (!isWork) {
+      _scheduleAccountRefresh();
+    } else {
+      if (_accountTimer != null) _accountEpoch++;
+      _accountTimer?.cancel();
+      _accountTimer = null;
+    }
     final topBanner = (work != null && isWork)
         ? KeyedSubtree(
             key: const ValueKey('drawer-top-work'),
             child: SidebarQuickNodeSwitcher(work: work, onClose: _close),
           )
-        : const KeyedSubtree(key: ValueKey('drawer-top-chat'), child: SidebarTodayUsage());
+        : KeyedSubtree(
+            key: const ValueKey('drawer-top-chat'),
+            child: SidebarTodayUsage(account: _remoteAccount, syncFailed: _accountFailed),
+          );
 
     final bodyContent = (work != null && isWork)
         ? KeyedSubtree(
@@ -409,8 +479,10 @@ class _ChatDrawerState extends State<ChatDrawer> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           UserProfileHeader(
-            name: drawerSettings.userName,
-            avatar: drawerSettings.userAvatar,
+            name: drawerSettings.userName.trim().isNotEmpty && drawerSettings.userName != 'Mew'
+                ? drawerSettings.userName
+                : (_remoteAccount?.name ?? drawerSettings.userName),
+            avatar: drawerSettings.userAvatar.isNotEmpty ? drawerSettings.userAvatar : (_remoteAccount?.avatar ?? ''),
             onTap: () => _editProfile(context.read<SettingsStore>()),
           ),
           SidebarReleaseNotice(releaseUpdate: widget.releaseUpdate),
@@ -1000,7 +1072,7 @@ class _AssistantHeaderState extends State<_AssistantHeader> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                a.name.trim().isEmpty ? 'MewBot' : a.name.trim(),
+                                a.name.trim().isEmpty ? 'ZhaoHuaBot' : a.name.trim(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),

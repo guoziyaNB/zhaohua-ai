@@ -8,7 +8,7 @@ void main() {
   test('new settings use the first preset avatar for the default assistant', () {
     expect(defaultAssistants().first.avatar, defaultAssistantAvatar);
     expect(defaultAssistantAvatar, '🐱');
-    expect(defaultAssistants().first.name, 'MewBot');
+    expect(defaultAssistants().first.name, 'ZhaoHuaBot');
     expect(AppSettings.initial().display.userName, 'Mew');
   });
 
@@ -20,7 +20,7 @@ void main() {
 
     expect(settings.currentAssistant.id, defaultAssistantId);
     expect(settings.currentAssistant.avatar, defaultAssistantAvatar);
-    expect(settings.currentAssistant.name, 'MewBot');
+    expect(settings.currentAssistant.name, 'ZhaoHuaBot');
 
     final otherAssistant = {...oldAssistant, 'id': 'custom-assistant'};
     final otherSettings = AppSettings.fromJson({

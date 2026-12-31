@@ -282,7 +282,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       expect(accentPresets, hasLength(18));
-      expect(store.value.accentIndex, 0);
+      expect(store.value.accentIndex, defaultAccentIndex);
 
       await tester.pumpWidget(app(page));
       await tester.pumpAndSettle();

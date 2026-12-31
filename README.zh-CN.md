@@ -183,7 +183,7 @@ flowchart LR
 | **Android** | `ZhaoHuaAI-<version>-android-arm64-v8a.apk` | 大多数手机首选；不确定可下载 `*-universal.apk`（同步提供 `.aab`） |
 | **iOS** | `ZhaoHuaAI-<version>-ios-unsigned.ipa` | 未签名包，可使用 AltStore / SideStore / Sideloadly / TrollStore 自签安装 |
 | **Windows x64** | `ZhaoHuaAI-<version>-windows-x64.zip` | 便携版 ZIP，解压后直接运行 |
-| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | 内含 `bundle/`、`mewhub.desktop` 与应用图标 `icon.png` |
+| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | 内含 `bundle/`、`mewhub` launcher, `install.sh`, `mewhub.desktop` 与应用图标 icon |
 | **macOS** | `ZhaoHuaAI-<version>-macos.zip` | 未签名 `ZhaoHuaAI.app`；首次打开请右键 → **打开（Open）**，或在终端执行 `xattr -cr ZhaoHuaAI.app` |
 
 **远端工作模式服务端（Linux / macOS）：** 推荐在 App 内使用 **SSH 一键自动部署**，也可直接在服务器执行一键安装脚本：

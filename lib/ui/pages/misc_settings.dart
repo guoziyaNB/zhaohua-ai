@@ -539,7 +539,7 @@ class _LiveChatPreviewCard extends StatelessWidget {
                       children: [
                         if (display.showModelName)
                           Text(
-                            'MewBot · GPT-5',
+                            'ZhaoHuaBot · GPT-5',
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
                           ),

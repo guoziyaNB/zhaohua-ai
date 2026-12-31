@@ -71,6 +71,15 @@ class _QuickPreset {
 
 const _quickPresets = <_QuickPreset>[
   _QuickPreset(
+    label: '朝花中转站',
+    name: '朝花 AI',
+    kind: ProviderKind.openai,
+    baseUrl: zhaohuaBaseUrl,
+    useResponsesApi: true,
+    balanceUrl: zhaohuaBalanceV1,
+    balancePath: 'balance_infos.0.total_balance',
+  ),
+  _QuickPreset(
     label: 'OpenAI',
     name: 'OpenAI',
     kind: ProviderKind.openai,
@@ -185,6 +194,11 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
   void _saveFields() => _save(_collectFields());
 
   void _applyPreset(_QuickPreset preset) {
+    if (preset.baseUrl == zhaohuaBaseUrl) {
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const ProviderDetailPage(providerId: zhaohuaProviderId)));
+      return;
+    }
     HapticFeedback.selectionClick();
     _name.text = preset.name;
     _url.text = preset.baseUrl;

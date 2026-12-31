@@ -1,0 +1,67 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:mewhub/data/zhaohua_account.dart';
+
+void main() {
+  final payload = {
+    'display_name': '朝花用户',
+    'username': 'user1',
+    'avatar': '',
+    'wallet': {'status': 'available', 'currency': 'CNY', 'amount': '12.340000'},
+    'today': {
+      'status': 'available',
+      'date': '2026-12-31',
+      'timezone': 'Asia/Shanghai',
+      'amount_usd': '0.120000',
+      'tokens': 235,
+    },
+  };
+
+  test('account data uses actual billed amount and wallet currency without estimating', () {
+    final account = ZhaoHuaAccount.fromJson(payload);
+    expect(account.name, '朝花用户');
+    expect(account.wallet, 'CNY 12.340000');
+    expect(account.today, 'USD 0.120000 · 235 Token');
+    expect(
+      ZhaoHuaAccount.fromJson({
+        ...payload,
+        'today': {'status': 'unavailable'},
+      }).today,
+      isNull,
+    );
+    expect(
+      () => ZhaoHuaAccount.fromJson({
+        ...payload,
+        'today': {...payload['today']! as Map, 'tokens': -1},
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => ZhaoHuaAccount.fromJson({
+        ...payload,
+        'today': {...payload['today']! as Map, 'amount_usd': 'nan'},
+      }),
+      throwsFormatException,
+    );
+  });
+
+  test('requests fixed HTTPS endpoint with bearer key, never follows redirects', () async {
+    final account = await queryZhaoHuaAccount(
+      'sk-test',
+      send: (request) async {
+        expect(request.url.toString(), zhaohuaAccountUrl);
+        expect(request.followRedirects, isFalse);
+        expect(request.headers['Authorization'], 'Bearer sk-test');
+        return http.StreamedResponse(Stream.value(utf8.encode(jsonEncode(payload))), 200);
+      },
+    );
+    expect(account.wallet, 'CNY 12.340000');
+    expect(() => queryZhaoHuaAccount('bad\nkey', send: (_) => throw StateError('sent')), throwsFormatException);
+    expect(
+      () => queryZhaoHuaAccount('sk-test', send: (_) async => http.StreamedResponse(const Stream.empty(), 302)),
+      throwsFormatException,
+    );
+  });
+}
