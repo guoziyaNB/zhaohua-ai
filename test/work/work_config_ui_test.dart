@@ -717,7 +717,8 @@ void main() {
       await _pumpUntil(
         tester,
         () =>
-            revokedEntityIds.isNotEmpty && !store.value.work.syncedProvidersFor('node-sync-1').contains(zhaohuaProviderId),
+            revokedEntityIds.isNotEmpty &&
+            !store.value.work.syncedProvidersFor('node-sync-1').contains(zhaohuaProviderId),
       );
       await tester.pump();
       await tester.runAsync(store.flush);

@@ -23,7 +23,9 @@ void main() {
       builtIn: true,
       apiKey: 'old-fixture',
     );
-    final restored = AppSettings.fromJson({'providers': [old.toJson()]});
+    final restored = AppSettings.fromJson({
+      'providers': [old.toJson()],
+    });
     final providers = AppSettings.fromJson(restored.toJson()).providers;
     expect(providers.first.id, 'p-zhaohua');
     expect(providers.first.apiKey, isEmpty);
@@ -105,7 +107,11 @@ void main() {
   });
 
   test('normalization repairs tampered ZhaoHua name and base URL', () {
-    final tampered = zhaohuaProvider().copyWith(name: 'Editable name', baseUrl: 'https://example.invalid', enabled: false);
+    final tampered = zhaohuaProvider().copyWith(
+      name: 'Editable name',
+      baseUrl: 'https://example.invalid',
+      enabled: false,
+    );
     final locked = normalizeProviders([tampered]).single;
     expect(locked.name, '朝花 AI');
     expect(locked.baseUrl, zhaohuaBaseUrl);

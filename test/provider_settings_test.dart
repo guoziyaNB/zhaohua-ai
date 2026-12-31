@@ -249,10 +249,9 @@ void main() {
     // Only the API client uses a real loopback connection; site icons retain
     // Flutter's offline HTTP stub, so this test never contacts an external site.
     HttpOverrides.runWithHttpOverrides(Net.reconfigure, _LoopbackHttpOverrides());
-    final fixture = store.value.providers.firstWhere((p) => p.id == 'p-deepseek').copyWith(
-      apiKey: 'fixture-key',
-      balanceUrl: 'http://127.0.0.1:${server!.port}/usage',
-    );
+    final fixture = store.value.providers
+        .firstWhere((p) => p.id == 'p-deepseek')
+        .copyWith(apiKey: 'fixture-key', balanceUrl: 'http://127.0.0.1:${server!.port}/usage');
     store.upsertProvider(fixture);
     await tester.runAsync(store.flush);
     I18n.apply(AppLang.zh);

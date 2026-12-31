@@ -338,7 +338,7 @@ void main() {
           await tempDir.delete(recursive: true);
           break;
         } on FileSystemException catch (e) {
-          if (!Platform.isWindows || e.osError?.errorCode != 145 || attempt >= 5) rethrow;
+          if (!Platform.isWindows || !{32, 145}.contains(e.osError?.errorCode) || attempt >= 8) rethrow;
           await Future<void>.delayed(const Duration(milliseconds: 50));
         }
       }

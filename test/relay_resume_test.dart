@@ -33,8 +33,14 @@ void main() {
 
   test('explicit rate limits honor retry-after and unknown 429 fails closed', () {
     expect(relayResumeDelay(ApiException('too many requests', status: 429), 0), const Duration(seconds: 30));
-    expect(relayResumeDelay(ApiException('rate limit', status: 429, retryAfter: const Duration(seconds: 90)), 0), const Duration(seconds: 90));
-    expect(relayResumeDelay(ApiException('rate limit', status: 429, retryAfter: const Duration(minutes: 6)), 0), isNull);
+    expect(
+      relayResumeDelay(ApiException('rate limit', status: 429, retryAfter: const Duration(seconds: 90)), 0),
+      const Duration(seconds: 90),
+    );
+    expect(
+      relayResumeDelay(ApiException('rate limit', status: 429, retryAfter: const Duration(minutes: 6)), 0),
+      isNull,
+    );
     expect(relayResumeDelay(ApiException('upstream', status: 429), 0), isNull);
   });
 

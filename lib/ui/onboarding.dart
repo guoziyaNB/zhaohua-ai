@@ -1464,8 +1464,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   index: 4,
                   child: TextButton(
                     key: const ValueKey('onboarding-zhaohua-site-btn'),
-                    onPressed: () =>
-                        _openExternal(zhaohuaWebsite, errorLabel: t('无法打开 朝花 AI 官网', 'Could not open ZhaoHua AI website')),
+                    onPressed: () => _openExternal(
+                      zhaohuaWebsite,
+                      errorLabel: t('无法打开 朝花 AI 官网', 'Could not open ZhaoHua AI website'),
+                    ),
                     style: TextButton.styleFrom(
                       foregroundColor: zhaohuaAccent,
                       padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 6 : 8),

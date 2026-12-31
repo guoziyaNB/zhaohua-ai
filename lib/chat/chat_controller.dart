@@ -563,8 +563,12 @@ class ChatController extends ChangeNotifier {
         // Never replay partial output, reasoning, tool calls or side effects.
         final clean = acc.parts.isEmpty && totalUsage.isEmpty;
         final failure = terminalFailure;
-        if (failure != null && clean && !cancel.isCancelled && !_stoppedByUser &&
-            targetNodeId == null && isZhaohuaRelay(provider.trimmedBaseUrl)) {
+        if (failure != null &&
+            clean &&
+            !cancel.isCancelled &&
+            !_stoppedByUser &&
+            targetNodeId == null &&
+            isZhaohuaRelay(provider.trimmedBaseUrl)) {
           final delay = relayResumeDelay(failure, _resumeAttempts);
           if (delay != null) {
             final providerId = provider.id;
@@ -576,9 +580,14 @@ class ChatController extends ChangeNotifier {
             _resumeTimer = Timer(delay, () {
               _resumeTimer = null;
               final current = resolvedModel;
-              if (_disposed || _generating || _epoch != epoch || DateTime.now().isAfter(expires) ||
-                  current?.provider.id != providerId || current?.model.id != modelId ||
-                  current?.provider.trimmedBaseUrl != base || current?.provider.apiKey != credential ||
+              if (_disposed ||
+                  _generating ||
+                  _epoch != epoch ||
+                  DateTime.now().isAfter(expires) ||
+                  current?.provider.id != providerId ||
+                  current?.model.id != modelId ||
+                  current?.provider.trimmedBaseUrl != base ||
+                  current?.provider.apiKey != credential ||
                   !isZhaohuaRelay(base)) {
                 return;
               }

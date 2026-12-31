@@ -3,10 +3,10 @@ name: Release
 # Builds installable packages and attaches them to a GitHub Release.
 #
 # Triggers:
-#   - pushing a tag like v1.2.3 (creates the release automatically)
+#   - pushing a tag like zhaohua-v1.2.3 (separate from upstream v* tags)
 #   - manual run with an existing tag
 #
-# Required repository secrets for a stable Android signature:
+# Optional repository secrets for a stable Android signature (all four required together):
 #   ANDROID_KEYSTORE_BASE64   base64 of the .jks file
 #   ANDROID_KEYSTORE_PASSWORD
 #   ANDROID_KEY_ALIAS
@@ -14,11 +14,11 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['zhaohua-v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to build (e.g. v1.0.0)'
+        description: 'Existing tag to build (e.g. zhaohua-v1.0.0)'
         required: true
 
 concurrency:
@@ -45,11 +45,11 @@ jobs:
         shell: bash
         run: |
           tag="$TAG"
-          version="${tag#v}"
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            echo "::error::Tag '$tag' is not semver (expected vMAJOR.MINOR.PATCH[-suffix])"
+          if ! [[ "$tag" =~ ^zhaohua-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Expected zhaohua-vMAJOR.MINOR.PATCH[-suffix], got '$tag'"
             exit 1
           fi
+          version="${tag#zhaohua-v}"
           core="${version%%-*}"
           IFS=. read -r ma mi pa <<< "$core"
           build=$(( ma * 10000 + mi * 100 + pa ))
@@ -91,7 +91,7 @@ jobs:
           exit "$result"
 
   android:
-    name: Android APK + AAB
+    name: Android APK (signed AAB when configured)
     needs: [meta, test]
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -129,16 +129,24 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          missing=0
           for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing Android signing secret: $name"
-              exit 1
-            fi
+            if [ -z "${!name}" ]; then missing=$((missing + 1)); fi
           done
+          if [ "$missing" -eq 4 ]; then
+            echo "::warning::No Android release key: APKs will be preview/debug-signed; no AAB will be published."
+            echo "mode=preview" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Configure all four Android signing secrets or none of them."
+            exit 1
+          fi
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           test -s "$RUNNER_TEMP/release.jks"
           echo "path=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+          echo "mode=signed" >> "$GITHUB_OUTPUT"
 
       - name: Build
         shell: bash
@@ -149,21 +157,33 @@ jobs:
           MEWHUB_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           VERSION: ${{ needs.meta.outputs.version }}
           BUILD: ${{ needs.meta.outputs.build }}
+          SIGNING_MODE: ${{ steps.sign.outputs.mode }}
         run: |
           # Same versionCode for split and universal APKs, so users can switch
           # between them without Android treating it as a downgrade.
           flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$BUILD" \
             --android-project-arg=force-version-code-ignoring-abi=true
           flutter build apk --release --build-name="$VERSION" --build-number="$BUILD"
-          flutter build appbundle --release --build-name="$VERSION" --build-number="$BUILD"
+          if [ "$SIGNING_MODE" = signed ]; then
+            flutter build appbundle --release --build-name="$VERSION" --build-number="$BUILD"
+            suffix=""
+          else
+            suffix="-preview-debug-signed"
+          fi
           mkdir -p dist
           out=build/app/outputs/flutter-apk
-          cp "$out/app-arm64-v8a-release.apk"   "dist/ZhaoHuaAI-$VERSION-android-arm64-v8a.apk"
-          cp "$out/app-armeabi-v7a-release.apk" "dist/ZhaoHuaAI-$VERSION-android-armeabi-v7a.apk"
-          cp "$out/app-x86_64-release.apk"      "dist/ZhaoHuaAI-$VERSION-android-x86_64.apk"
-          cp "$out/app-release.apk"             "dist/ZhaoHuaAI-$VERSION-android-universal.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "dist/ZhaoHuaAI-$VERSION-android.aab"
-          (cd dist && sha256sum ./*.apk ./*.aab > SHA256SUMS-android.txt)
+          cp "$out/app-arm64-v8a-release.apk"   "dist/ZhaoHuaAI-$VERSION-android-arm64-v8a$suffix.apk"
+          cp "$out/app-armeabi-v7a-release.apk" "dist/ZhaoHuaAI-$VERSION-android-armeabi-v7a$suffix.apk"
+          cp "$out/app-x86_64-release.apk"      "dist/ZhaoHuaAI-$VERSION-android-x86_64$suffix.apk"
+          cp "$out/app-release.apk"             "dist/ZhaoHuaAI-$VERSION-android-universal$suffix.apk"
+          if [ "$SIGNING_MODE" = signed ]; then
+            cp build/app/outputs/bundle/release/app-release.aab "dist/ZhaoHuaAI-$VERSION-android.aab"
+          fi
+          printf '%s\n' "$SIGNING_MODE" > dist/android-signing-mode.txt
+          (cd dist && sha256sum ./*.apk > SHA256SUMS-android.txt)
+          if [ "$SIGNING_MODE" = signed ]; then
+            (cd dist && sha256sum ./*.aab >> SHA256SUMS-android.txt)
+          fi
           ls -la dist
 
       - uses: actions/upload-artifact@v7
@@ -641,6 +661,12 @@ jobs:
       - name: Release notes
         shell: bash
         run: |
+          mode=$(cat dist/android-signing-mode.txt)
+          case "$mode" in
+            signed) suffix="" ;;
+            preview) suffix="-preview-debug-signed" ;;
+            *) echo "::error::Invalid Android signing mode: $mode"; exit 1 ;;
+          esac
           {
             if [ -f "docs/releases/v$VERSION.md" ]; then
               cat "docs/releases/v$VERSION.md"
@@ -650,11 +676,15 @@ jobs:
             echo
             echo "| Platform | File |"
             echo "|---|---|"
-            echo "| Android, most phones (64-bit) | \`ZhaoHuaAI-$VERSION-android-arm64-v8a.apk\` |"
-            echo "| Android, older 32-bit phones | \`ZhaoHuaAI-$VERSION-android-armeabi-v7a.apk\` |"
-            echo "| Android, x86_64 devices | \`ZhaoHuaAI-$VERSION-android-x86_64.apk\` |"
-            echo "| Android, any device | \`ZhaoHuaAI-$VERSION-android-universal.apk\` |"
-            echo "| Android, Google Play upload | \`ZhaoHuaAI-$VERSION-android.aab\` |"
+            echo "| Android, most phones (64-bit) | \`ZhaoHuaAI-$VERSION-android-arm64-v8a$suffix.apk\` |"
+            echo "| Android, older 32-bit phones | \`ZhaoHuaAI-$VERSION-android-armeabi-v7a$suffix.apk\` |"
+            echo "| Android, x86_64 devices | \`ZhaoHuaAI-$VERSION-android-x86_64$suffix.apk\` |"
+            echo "| Android, any device | \`ZhaoHuaAI-$VERSION-android-universal$suffix.apk\` |"
+            if [ "$mode" = signed ]; then
+              echo "| Android, Google Play upload | \`ZhaoHuaAI-$VERSION-android.aab\` |"
+            else
+              echo "| Android signing | Preview APKs use the debug key, cannot update a release-key installation; no Play Store AAB. |"
+            fi
             echo "| iOS, unsigned (sign before installing) | \`ZhaoHuaAI-$VERSION-ios-unsigned.ipa\` |"
             echo "| Windows x64 (portable ZIP) | \`ZhaoHuaAI-$VERSION-windows-x64.zip\` |"
             echo "| Linux x64 (bundle + .desktop + icon) | \`ZhaoHuaAI-$VERSION-linux-x64.tar.gz\` |"
@@ -679,7 +709,14 @@ jobs:
         run: |
           export LC_ALL=C
           prefix="./ZhaoHuaAI-$VERSION"
-          android=("$prefix"-android-{arm64-v8a,armeabi-v7a,universal,x86_64}.apk "$prefix-android.aab")
+          mode=$(cat android-signing-mode.txt)
+          case "$mode" in
+            signed) suffix="" ;;
+            preview) suffix="-preview-debug-signed" ;;
+            *) echo "::error::Invalid Android signing mode: $mode"; exit 1 ;;
+          esac
+          android=("$prefix"-android-{arm64-v8a,armeabi-v7a,universal,x86_64}"$suffix".apk)
+          if [ "$mode" = signed ]; then android+=("$prefix-android.aab"); fi
           ios="$prefix-ios-unsigned.ipa"
           windows="$prefix-windows-x64.zip"
           linux="$prefix-linux-x64.tar.gz"
