@@ -839,6 +839,10 @@ class AvatarView extends StatelessWidget {
   final bool bordered;
 
   bool get _isImage => value.contains('/') || value.endsWith('.png') || value.endsWith('.jpg');
+  bool get _isRemoteImage {
+    final uri = Uri.tryParse(value);
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty && uri.userInfo.isEmpty;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -856,6 +860,17 @@ class AvatarView extends StatelessWidget {
       if (value == 'asset:assets/images/icon.png') {
         inner = Transform.scale(scale: 1.35, child: inner);
       }
+    } else if (_isRemoteImage) {
+      inner = Image.network(
+        value,
+        fit: BoxFit.cover,
+        width: size,
+        height: size,
+        loadingBuilder: (context, child, progress) => progress == null ? child : _mono(context),
+        errorBuilder: (context, error, stack) => _mono(context),
+      );
+    } else if (value.startsWith('http://') || value.startsWith('https://')) {
+      inner = _mono(context);
     } else if (value.isNotEmpty && _isImage) {
       inner = Image.file(
         File(AppPaths.resolve(value)),

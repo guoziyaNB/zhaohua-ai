@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mewhub/data/zhaohua_account.dart';
+import 'package:mewhub/ui/widgets/common.dart';
 
 void main() {
   final payload = {
@@ -45,6 +47,50 @@ void main() {
       }),
       throwsFormatException,
     );
+    final withAvatar = ZhaoHuaAccount.fromJson({...payload, 'avatar': 'https://newapi.zhaohua.fun/avatars/user1.png'});
+    expect(withAvatar.avatar, 'https://newapi.zhaohua.fun/avatars/user1.png');
+    for (final unsafe in [
+      'http://newapi.zhaohua.fun/avatars/user1.png',
+      'https://evil.example/avatar.png',
+      'https://user@newapi.zhaohua.fun/avatar.png',
+      'https://newapi.zhaohua.fun/avatar.png?token=secret',
+    ]) {
+      expect(ZhaoHuaAccount.fromJson({...payload, 'avatar': unsafe}).avatar, isEmpty);
+    }
+  });
+
+  testWidgets('remote avatar uses network image while local and emoji avatars stay unchanged', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AvatarView(value: 'https://newapi.zhaohua.fun/avatars/user1.png', fallback: '朝花用户'),
+        ),
+      ),
+    );
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(image.image, isA<NetworkImage>());
+    expect((image.image as NetworkImage).url, 'https://newapi.zhaohua.fun/avatars/user1.png');
+    expect(image.errorBuilder, isNotNull);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AvatarView(value: '🐱', fallback: 'ZhaoHuaBot'),
+        ),
+      ),
+    );
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('🐱'), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AvatarView(value: '', fallback: '朝花用户'),
+        ),
+      ),
+    );
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('朝'), findsOneWidget);
   });
 
   test('requests fixed HTTPS endpoint with bearer key, never follows redirects', () async {
