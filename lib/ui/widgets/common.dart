@@ -898,6 +898,7 @@ class AvatarView extends StatelessWidget {
   final bool bordered;
 
   bool get _isImage => value.contains('/') || value.endsWith('.png') || value.endsWith('.jpg');
+
   bool get _isRemoteImage {
     final uri = Uri.tryParse(value);
     return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty && uri.userInfo.isEmpty;
@@ -1004,58 +1005,51 @@ class EmptyState extends StatelessWidget {
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
     final tt = theme.textTheme;
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.hasBoundedHeight ? constraints.maxHeight : 0),
-          child: Center(
-            child: EntranceFx(
-              scale: 0.97,
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            scheme.primary.withValues(alpha: dark ? 0.24 : 0.16),
-                            scheme.secondaryContainer.withValues(alpha: dark ? 0.65 : 0.9),
-                          ],
-                        ),
-                        borderRadius: MewRadius.rPill,
-                        border: Border.all(color: scheme.primary.withValues(alpha: dark ? 0.28 : 0.16), width: 0.9),
-                        boxShadow: MewShadows.soft(context),
-                      ),
-                      child: Icon(icon, size: 34, color: scheme.primary),
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      title,
-                      style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                      textAlign: TextAlign.center,
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 6),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 280),
-                        child: Text(
-                          subtitle!,
-                          style: tt.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+    return Center(
+      child: EntranceFx(
+        scale: 0.97,
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      scheme.primary.withValues(alpha: dark ? 0.24 : 0.16),
+                      scheme.secondaryContainer.withValues(alpha: dark ? 0.65 : 0.9),
                     ],
-                    if (action != null) ...[const SizedBox(height: 20), action!],
-                  ],
+                  ),
+                  borderRadius: MewRadius.rPill,
+                  border: Border.all(color: scheme.primary.withValues(alpha: dark ? 0.28 : 0.16), width: 0.9),
+                  boxShadow: MewShadows.soft(context),
                 ),
+                child: Icon(icon, size: 34, color: scheme.primary),
               ),
-            ),
+              const SizedBox(height: 18),
+              Text(
+                title,
+                style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                textAlign: TextAlign.center,
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: Text(
+                    subtitle!,
+                    style: tt.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
+              if (action != null) ...[const SizedBox(height: 20), action!],
+            ],
           ),
         ),
       ),

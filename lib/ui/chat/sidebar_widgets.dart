@@ -1279,7 +1279,7 @@ class _SidebarTodayUsageState extends State<SidebarTodayUsage> {
               Navigator.of(context).pushNamed('/settings/stats');
             },
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
+              padding: const EdgeInsets.fromLTRB(15, 6, 15, 6),
               child: FutureBuilder<List<Map<String, Object?>>>(
                 future: _future,
                 builder: (context, snapshot) {
@@ -1339,9 +1339,9 @@ class _SidebarTodayUsageState extends State<SidebarTodayUsage> {
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 1),
                       _usageRatioBar(scheme, input, output),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 1),
                       Row(
                         children: [
                           Expanded(child: _usageLabel(context, scheme.primary, t('输入', 'Input'), input)),
@@ -1349,9 +1349,9 @@ class _SidebarTodayUsageState extends State<SidebarTodayUsage> {
                           Expanded(child: _usageLabel(context, scheme.tertiary, t('输出', 'Output'), output)),
                         ],
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 1),
                       _usageLabel(context, scheme.secondary, t('缓存读取', 'Cache read'), cached),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 2),
                       Text(
                         widget.account?.wallet == null
                             ? t(
@@ -1360,7 +1360,9 @@ class _SidebarTodayUsageState extends State<SidebarTodayUsage> {
                               )
                             : t('朝花余额：${widget.account!.wallet}', 'ZhaoHua balance: ${widget.account!.wallet}'),
                         key: const ValueKey('zhaohua-wallet-sidebar'),
-                        style: Theme.of(context).textTheme.labelSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(height: 1.08),
                       ),
                       Text(
                         widget.account?.today == null
@@ -1370,7 +1372,9 @@ class _SidebarTodayUsageState extends State<SidebarTodayUsage> {
                               )
                             : t('今日实付：${widget.account!.today}', 'Today charged: ${widget.account!.today}'),
                         key: const ValueKey('zhaohua-today-sidebar'),
-                        style: Theme.of(context).textTheme.labelSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(height: 1.08),
                       ),
                     ],
                   );

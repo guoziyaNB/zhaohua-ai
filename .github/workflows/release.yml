@@ -737,16 +737,22 @@ jobs:
             echo "| Windows x64 (portable ZIP) | \`MewHub-$VERSION-windows-x64.zip\` |"
             echo "| Linux x64 (portable bundle + installer) | \`MewHub-$VERSION-linux-x64.tar.gz\` |"
             echo "| Linux x64 (Debian/Ubuntu package) | \`MewHub-$VERSION-linux-amd64.deb\` |"
-            echo "| macOS, unsigned (\`ZhaoHua AI.app\`) | \`MewHub-$VERSION-macos.zip\` |"
-            echo "| WorkPack, Linux x86_64 (VPS/Server) | \`MewHub-WorkPack-$VERSION-linux-x86_64.tar.gz\` |"
-            echo "| WorkPack, Linux ARM64 (VPS/NAS/Pi) | \`MewHub-WorkPack-$VERSION-linux-arm64.tar.gz\` |"
-            echo "| WorkPack, macOS Apple Silicon | \`MewHub-WorkPack-$VERSION-darwin-arm64.tar.gz\` |"
-            echo "| WorkPack, macOS Intel | \`MewHub-WorkPack-$VERSION-darwin-x86_64.tar.gz\` |"
+            echo "| macOS, unsigned (ZhaoHua AI.app) | \`MewHub-$VERSION-macos.zip\` |"
+            echo "| WorkPack, Linux x86_64 | \`MewHub-WorkPack-$VERSION-linux-x86_64.tar.gz\` |"
+            echo "| WorkPack, Linux arm64 | \`MewHub-WorkPack-$VERSION-linux-arm64.tar.gz\` |"
+            echo "| WorkPack, macOS arm64 | \`MewHub-WorkPack-$VERSION-darwin-arm64.tar.gz\` |"
+            echo "| WorkPack, macOS x86_64 | \`MewHub-WorkPack-$VERSION-darwin-x86_64.tar.gz\` |"
             echo "| WorkPack one-click installer & manifest | \`install-work.sh\` & \`workpack-manifest.json\` |"
             echo
-            echo "> **macOS note:** \`MewHub-$VERSION-macos.zip\` is currently unsigned. On first launch, right-click \`MewHub.app\` → **Open**, or run \`xattr -cr "ZhaoHua AI.app"\`."
+            echo "> **macOS note:** \`MewHub-$VERSION-macos.zip\` is currently unsigned. On first launch, right-click \`ZhaoHua AI.app\` → **Open**, or run \`xattr -cr 'ZhaoHua AI.app'\`."
             echo
-            echo "SHA-256 checksums: \`SHA256SUMS.txt\` (combined) and per-platform \`SHA256SUMS-{android,ios,windows,linux,macos,workpack}.txt\`."
+            echo "## SHA-256"
+            echo
+            echo "Checksums are listed in this release description; no separate checksum TXT assets are published."
+            echo
+            echo '```text'
+            (cd dist && cat SHA256SUMS.txt | sort)
+            echo '```'
           } > notes.md
 
       - name: Verify packages and publish the complete draft
@@ -787,7 +793,7 @@ jobs:
           sha256sum "$macos" | diff -u SHA256SUMS-macos.txt -
           sha256sum "${workpack[@]}" | sort | diff -u <(sort SHA256SUMS-workpack.txt) -
           cat "${per_platform_sums[@]}" | sort > SHA256SUMS.txt
-          assets=("${android[@]}" "$ios" "$windows" "${linux[@]}" "$macos" "${workpack[@]}" "${per_platform_sums[@]}" ./SHA256SUMS.txt)
+          assets=("${android[@]}" "$ios" "$windows" "${linux[@]}" "$macos" "${workpack[@]}")
 
           # A null release is different from a failed lookup. Never overwrite a public release on retry.
           state=$(gh api graphql -F owner='{owner}' -F repo='{repo}' -f tag="$TAG" \
@@ -796,14 +802,20 @@ jobs:
             }' --jq '.data.repository.release | if . == null then "new" elif .isDraft then "draft" else "published" end')
           case "$state" in
             new) gh release create "$TAG" --verify-tag --draft --prerelease="$PRERELEASE" \
-                   --title "MewHub $TAG" --notes-file ../notes.md --generate-notes ;;
+                   --title "朝花 AI $TAG" --notes-file ../notes.md --generate-notes ;;
             draft) echo "Resuming the draft for $TAG" ;;
             *) echo "::error::Refusing to change a non-draft release: $TAG ($state)"; exit 1 ;;
           esac
           gh release upload "$TAG" "${assets[@]}" --clobber
 
-          # Compare GitHub's digest for every uploaded asset (including the checksum files) before going public.
-          { cat SHA256SUMS.txt; sha256sum "${per_platform_sums[@]}" ./SHA256SUMS.txt; } | sort > "$RUNNER_TEMP/expected.sha256"
+          # Verify the text in the release body against the actual assets on GitHub,
+          # and never publish checksum TXT attachments or a partial asset set.
+          cp ../notes.md "$RUNNER_TEMP/release-notes.md"
+          if ! gh release view "$TAG" --json body --jq .body | cmp -s - "$RUNNER_TEMP/release-notes.md"; then
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
           gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | "\(.digest | ltrimstr("sha256:"))  ./\(.name)"' \
-            | sort | diff -u "$RUNNER_TEMP/expected.sha256" -
+            | sort | diff -u <(sort SHA256SUMS.txt) -
+          gh api --paginate "repos/{owner}/{repo}/releases/tags/$TAG" --jq '.assets[].name' \
+            | if grep -E '\.txt$'; then echo "::error::Checksum TXT assets are forbidden"; exit 1; else cat >/dev/null; fi
           gh release edit "$TAG" --draft=false --prerelease="$PRERELEASE"
