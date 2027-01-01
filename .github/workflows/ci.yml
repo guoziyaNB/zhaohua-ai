@@ -324,7 +324,7 @@ jobs:
         run: flutter build macos --release --build-number=${{ github.run_number }}
 
       - name: Package macOS ZIP
-        run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/ZhaoHua AI.app MewHub-macos.zip
+        run: ditto -c -k --sequesterRsrc --keepParent "build/macos/Build/Products/Release/ZhaoHua AI.app" MewHub-macos.zip
 
       - uses: actions/upload-artifact@v7
         with:

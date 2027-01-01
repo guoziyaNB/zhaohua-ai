@@ -402,7 +402,7 @@ jobs:
         run: |
           flutter build macos --release --build-name="$VERSION" --build-number="$BUILD"
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/ZhaoHua AI.app "dist/MewHub-$VERSION-macos.zip"
+          ditto -c -k --sequesterRsrc --keepParent "build/macos/Build/Products/Release/ZhaoHua AI.app" "dist/MewHub-$VERSION-macos.zip"
           (cd dist && shasum -a 256 ./*.zip > SHA256SUMS-macos.txt)
           ls -la dist
 
