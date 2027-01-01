@@ -235,6 +235,9 @@ jobs:
           BUILD: ${{ needs.meta.outputs.build }}
         run: |
           flutter build windows --release --build-name="$env:VERSION" --build-number="$env:BUILD"
+          if (-not (Test-Path 'build/windows/x64/runner/Release/ZhaoHuaAI.exe')) {
+            throw 'Missing build/windows/x64/runner/Release/ZhaoHuaAI.exe'
+          }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "dist/MewHub-$($env:VERSION)-windows-x64.zip" -Force
 
@@ -308,35 +311,39 @@ jobs:
           cp linux/packaging/install.sh linux-stage/install.sh
           cp linux/packaging/uninstall.sh linux-stage/uninstall.sh
           chmod 0755 linux-stage/zhaohua-ai linux-stage/install.sh linux-stage/uninstall.sh
-          cp linux/packaging/mewhub.desktop linux-stage/mewhub.desktop
-          cp linux/packaging/mewhub.png linux-stage/mewhub.png
+          cp linux/packaging/mewhub.desktop linux-stage/zhaohua-ai.desktop
+          cp linux/packaging/mewhub.png linux-stage/zhaohua-ai.png
           tar -czf "dist/MewHub-$VERSION-linux-x64.tar.gz" -C linux-stage .
+          test -x linux-stage/zhaohua-ai
+          test -x linux-stage/bundle/zhaohua-ai
+          test -f linux-stage/zhaohua-ai.desktop
+          test -f linux-stage/zhaohua-ai.png
 
           mkdir -p deb-root/DEBIAN \
-            deb-root/opt/mewhub-client/bundle \
+            deb-root/opt/zhaohua-ai/bundle \
             deb-root/usr/bin \
             deb-root/usr/share/applications \
             deb-root/usr/share/icons/hicolor/256x256/apps
           chmod 0755 deb-root/DEBIAN
-          cp -a "${BUNDLE_DIR}/." deb-root/opt/mewhub-client/bundle/
-          cp linux/packaging/mewhub-launch.sh deb-root/opt/mewhub-client/zhaohua-ai
-          chmod 0755 deb-root/opt/mewhub-client/zhaohua-ai
-          ln -s /opt/mewhub-client/zhaohua-ai deb-root/usr/bin/mewhub
-          cp linux/packaging/mewhub.png deb-root/usr/share/icons/hicolor/256x256/apps/mewhub.png
-          chmod 0644 deb-root/usr/share/icons/hicolor/256x256/apps/mewhub.png
-          cat > deb-root/usr/share/applications/mewhub.desktop <<'EOF'
+          cp -a "${BUNDLE_DIR}/." deb-root/opt/zhaohua-ai/bundle/
+          cp linux/packaging/mewhub-launch.sh deb-root/opt/zhaohua-ai/zhaohua-ai
+          chmod 0755 deb-root/opt/zhaohua-ai/zhaohua-ai
+          ln -s /opt/zhaohua-ai/zhaohua-ai deb-root/usr/bin/zhaohua-ai
+          cp linux/packaging/mewhub.png deb-root/usr/share/icons/hicolor/256x256/apps/zhaohua-ai.png
+          chmod 0644 deb-root/usr/share/icons/hicolor/256x256/apps/zhaohua-ai.png
+          cat > deb-root/usr/share/applications/zhaohua-ai.desktop <<'EOF'
           [Desktop Entry]
           Type=Application
           Version=1.0
           Name=ZhaoHua AI
           Comment=ZhaoHua AI Chat & Remote Work Client
-          Exec=/usr/bin/mewhub %U
-          Icon=mewhub
+          Exec=/usr/bin/zhaohua-ai %U
+          Icon=zhaohua-ai
           Terminal=false
           Categories=Utility;Development;Network;
           StartupWMClass=fun.zhaohua.chat
           EOF
-          chmod 0644 deb-root/usr/share/applications/mewhub.desktop
+          chmod 0644 deb-root/usr/share/applications/zhaohua-ai.desktop
           cat > deb-root/DEBIAN/control <<EOF
           Package: mewhub
           Version: ${VERSION}

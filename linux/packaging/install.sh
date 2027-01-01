@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
     -h|--help)
       echo "Usage: ./install.sh [--user | --system] [--no-deps]"
       echo "  --user     Install to ~/.local (default for non-root users)"
-      echo "  --system   Install to /opt/mewhub-client and /usr/local/bin (default for root)"
+      echo "  --system   Install to /opt/zhaohua-ai and /usr/local/bin/zhaohua-ai (default for root)"
       echo "  --no-deps  Skip GTK 3 runtime dependency installation"
       exit 0
       ;;
@@ -41,8 +41,8 @@ fi
 
 SUDO=""
 if [ "$MODE" = "system" ]; then
-  INSTALL_DIR="/opt/mewhub-client"
-  BIN_LINK="/usr/local/bin/mewhub"
+  INSTALL_DIR="/opt/zhaohua-ai"
+  BIN_LINK="/usr/local/bin/zhaohua-ai"
   DESKTOP_DIR="/usr/share/applications"
   ICON_ROOT="/usr/share/icons/hicolor"
   ICON_DIR="${ICON_ROOT}/256x256/apps"
@@ -55,8 +55,8 @@ if [ "$MODE" = "system" ]; then
     fi
   fi
 else
-  INSTALL_DIR="${HOME}/.local/share/mewhub-desktop"
-  BIN_LINK="${HOME}/.local/bin/mewhub"
+  INSTALL_DIR="${HOME}/.local/share/zhaohua-ai"
+  BIN_LINK="${HOME}/.local/bin/zhaohua-ai"
   DESKTOP_DIR="${HOME}/.local/share/applications"
   ICON_ROOT="${HOME}/.local/share/icons/hicolor"
   ICON_DIR="${ICON_ROOT}/256x256/apps"
@@ -130,7 +130,7 @@ offer_gtk3_install() {
   fi
 }
 
-for required in "bundle/mewhub" "mewhub" "mewhub.desktop" "mewhub.png"; do
+for required in "bundle/zhaohua-ai" "zhaohua-ai" "zhaohua-ai.desktop" "zhaohua-ai.png"; do
   if [ ! -e "${SRC_DIR}/${required}" ]; then
     echo "Error: missing required package file: ${SRC_DIR}/${required}" >&2
     exit 1
@@ -144,27 +144,33 @@ fi
 ${SUDO:+$SUDO} mkdir -p "$INSTALL_DIR" "$(dirname "$BIN_LINK")" "$DESKTOP_DIR" "$ICON_DIR"
 ${SUDO:+$SUDO} rm -rf "${INSTALL_DIR}/bundle"
 ${SUDO:+$SUDO} cp -a "${SRC_DIR}/bundle" "${INSTALL_DIR}/bundle"
-${SUDO:+$SUDO} cp "${SRC_DIR}/mewhub" "${INSTALL_DIR}/mewhub"
-${SUDO:+$SUDO} chmod 0755 "${INSTALL_DIR}/mewhub" "${INSTALL_DIR}/bundle/mewhub"
+${SUDO:+$SUDO} cp "${SRC_DIR}/zhaohua-ai" "${INSTALL_DIR}/zhaohua-ai"
+${SUDO:+$SUDO} chmod 0755 "${INSTALL_DIR}/zhaohua-ai" "${INSTALL_DIR}/bundle/zhaohua-ai"
 if [ -f "${SRC_DIR}/uninstall.sh" ]; then
   ${SUDO:+$SUDO} cp "${SRC_DIR}/uninstall.sh" "${INSTALL_DIR}/uninstall.sh"
   ${SUDO:+$SUDO} chmod 0755 "${INSTALL_DIR}/uninstall.sh"
 fi
-${SUDO:+$SUDO} cp "${SRC_DIR}/mewhub.png" "${ICON_DIR}/mewhub.png"
-${SUDO:+$SUDO} chmod 0644 "${ICON_DIR}/mewhub.png"
-${SUDO:+$SUDO} ln -sf "${INSTALL_DIR}/mewhub" "$BIN_LINK"
+${SUDO:+$SUDO} cp "${SRC_DIR}/zhaohua-ai.png" "${ICON_DIR}/zhaohua-ai.png"
+${SUDO:+$SUDO} chmod 0644 "${ICON_DIR}/zhaohua-ai.png"
+${SUDO:+$SUDO} ln -sf "${INSTALL_DIR}/zhaohua-ai" "$BIN_LINK"
 
-DESKTOP_FILE="${DESKTOP_DIR}/mewhub.desktop"
+DESKTOP_FILE="${DESKTOP_DIR}/zhaohua-ai.desktop"
 DESKTOP_CONTENT="[Desktop Entry]
 Type=Application
 Version=1.0
-Name=MewHub
-Comment=MewHub AI Chat & Remote Work Client
-Exec=${INSTALL_DIR}/mewhub %U
-Icon=${ICON_DIR}/mewhub.png
+Name=ZhaoHua AI
+Comment=ZhaoHua AI Chat & Remote Work Client
+Exec=${INSTALL_DIR}/zhaohua-ai %U
+Icon=${ICON_DIR}/zhaohua-ai.png
 Terminal=false
 Categories=Utility;Development;Network;
-StartupWMClass=mewhub"
+StartupWMClass=fun.zhaohua.chat
+Actions=x11-mode;
+
+[Desktop Action x11-mode]
+Name=Launch in X11 Compatibility Mode
+Name[zh_CN]=以 X11 兼容模式启动
+Exec=${INSTALL_DIR}/zhaohua-ai --x11 %U"
 
 if [ -n "$SUDO" ]; then
   printf '%s\n' "$DESKTOP_CONTENT" | $SUDO tee "$DESKTOP_FILE" >/dev/null
@@ -181,14 +187,14 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   ${SUDO:+$SUDO} gtk-update-icon-cache -f -t "$ICON_ROOT" >/dev/null 2>&1 || true
 fi
 
-echo "MewHub Desktop installed successfully (${MODE} mode):"
+echo "ZhaoHua AI Desktop installed successfully (${MODE} mode):"
 echo "  App bundle : ${INSTALL_DIR}"
 echo "  Launcher   : ${BIN_LINK}"
 echo "  Desktop    : ${DESKTOP_FILE}"
-echo "  Icon       : ${ICON_DIR}/mewhub.png"
+echo "  Icon       : ${ICON_DIR}/zhaohua-ai.png"
 if [ "$MODE" = "user" ]; then
   case ":${PATH:-}:" in
     *":${HOME}/.local/bin:"*) ;;
-    *) echo "Note: add \$HOME/.local/bin to your PATH to launch 'mewhub' from any terminal." ;;
+    *) echo "Note: add \$HOME/.local/bin to your PATH to launch 'zhaohua-ai' from any terminal." ;;
   esac
 fi
