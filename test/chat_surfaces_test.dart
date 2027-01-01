@@ -69,7 +69,7 @@ void main() {
                       ],
                     ),
                     index: 0,
-                    assistant: Assistant(name: 'MewBot'),
+                    assistant: Assistant(name: 'ZhaoHuaBot'),
                     display: const DisplaySettings(bubbleAssistant: true),
                     streaming: false,
                     isLast: true,

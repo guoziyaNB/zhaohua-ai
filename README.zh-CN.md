@@ -10,24 +10,80 @@ See AGENTS.md for full documentation rules.
   <a href="README.md">English</a> &nbsp;·&nbsp; <strong>🌐 简体中文</strong> &nbsp;·&nbsp; <a href="README.ja.md">日本語</a>
 </p>
 
-<a href="https://newapi.zhaohua.fun/"><img width="100%" src="docs/assets/zhaohua-banner-zh.png" alt="朝花 AI" /></a>
+<p align="center">
+  <a href="https://zakoapi.ai/">
+    <img width="100%" alt="ZaKoAPI 杂鱼 API · 一把 API Key，畅连 500+ 旗舰大模型 · GPT · Claude · Gemini · Grok" src="docs/assets/zakoapi-banner-zh.png" />
+  </a>
+</p>
 
-**[朝花官网](https://newapi.zhaohua.fun/)** · **[模型广场与价格](https://newapi.zhaohua.fun/pricing)** · **[创建 API 密钥](https://newapi.zhaohua.fun/keys)**
+<h2 align="center">
+  <img src="assets/providers/zako.png" width="30" height="30" align="absmiddle" alt="ZaKoAPI" />
+  &nbsp;<a href="https://zakoapi.ai/">ZaKoAPI 杂鱼 API · 官方推荐 AI 中转站 — zakoapi.ai ↗</a>
+</h2>
 
-用一把朝花密钥，在 GPT、Claude、Gemini 和 DeepSeek 之间切换。写文案、读文档、改代码，都能在同一个工作区完成。具体可用模型和费用请查看令牌所属分组。
+<p align="center">
+  <strong>一把 API Key，直连全球 500+ 旗舰大模型。</strong><br />
+  告别多重月费叠加与单号限流瓶颈，随用随走、绝不浪费。<br />
+  覆盖 <strong>40+ 分级精选号池、500+ 热门模型</strong>——囊括 GPT、Claude、Gemini、Grok、DeepSeek、Kimi、MiniMax、GLM、Qwen 及 110+ 主流生图/视频生成模型，按量计费、一站打通。
+</p>
 
-> 本项目是基于 [MewHub](https://github.com/mizaawa/mewhub) 的独立定制版，由朝花于 2026-12-31 修改，按 [AGPL-3.0](LICENSE) 发布，不提供担保。上游发行包不是朝花版。
+<p align="center">
+  <a href="https://zakoapi.ai/"><img src="https://img.shields.io/badge/%E8%BF%9B%E5%85%A5%E5%AE%98%E7%BD%91_zakoapi.ai-3F3420?style=for-the-badge&amp;logo=rocket&amp;logoColor=white" alt="进入官网 zakoapi.ai" /></a>
+  &nbsp;
+  <a href="https://zakoapi.ai/model-plaza"><img src="https://img.shields.io/badge/%E6%A8%A1%E5%9E%8B%E5%B9%BF%E5%9C%BA_%C2%B7_500%2B_%E6%A8%A1%E5%9E%8B-7E5600?style=for-the-badge&amp;logo=googlegemini&amp;logoColor=white" alt="模型广场与价格" /></a>
+  &nbsp;
+  <a href="https://zakoapi.ai/keys"><img src="https://img.shields.io/badge/%E8%8E%B7%E5%8F%96_API_Key-B8860B?style=for-the-badge&amp;logo=keycdn&amp;logoColor=white" alt="获取 API Key" /></a>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>对比维度</th>
+      <th>多家官方订阅</th>
+      <th>ZaKoAPI (<a href="https://zakoapi.ai/">zakoapi.ai</a>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>💰 计费方式</strong></td>
+      <td>固定月费，不用也照扣</td>
+      <td><strong>纯按量计费</strong>——覆盖低至 <code>0.03×</code> 的福利体验组到高缓存稳定组与官方直连 Key 渠道</td>
+    </tr>
+    <tr>
+      <td><strong>🧠 模型覆盖</strong></td>
+      <td>单一厂商锁定，切换繁琐</td>
+      <td><strong>40+ 号池 / 500+ 模型</strong>：GPT、Claude、Gemini、Grok、DeepSeek、Kimi、MiniMax、GLM、Qwen 以及 110+ 生图与视频生成模型</td>
+    </tr>
+    <tr>
+      <td><strong>⚡ 稳定与缓存</strong></td>
+      <td>单账号频次受限，容易撞限流</td>
+      <td><strong>多号池并发调度、原生高缓存命中与自动故障切换</strong>，专为高频编程 Agent 场景优化</td>
+    </tr>
+    <tr>
+      <td><strong>🔌 协议与生态</strong></td>
+      <td>各工具各自配置密钥与账单</td>
+      <td><strong>一把密钥、统一控制台</strong>（配额与调用统计一目了然）；原生兼容 <strong>OpenAI</strong>（<code>/v1/responses</code> 与 <code>/v1/chat/completions</code>）、<strong>Anthropic</strong> 与 <strong>Gemini</strong>——无缝接入 MewHub、Claude Code、Codex CLI、Gemini CLI、OpenCode、Cursor、Windsurf、Cline、Roo Code、Cherry Studio、Dify 与 Coze</td>
+    </tr>
+  </tbody>
+</table>
+
+> [!TIP]
+> **MewHub 内置零配置直连：** Zako AI 已作为**官方推荐网关**内置（API 地址固定为 `https://api.zakoapi.ai`，无需添加 `/v1`，原生支持 `/usage` 余额查询）。在**首次引导第 3 页**或**「设置 → 供应商 → Zako AI」**粘贴密钥，即可同时驱动 **AI 对话**与**云端编程工作区**。
+>
+> **接入其他客户端？** 将 OpenAI 兼容客户端的 Base URL 设为 `https://api.zakoapi.ai/v1`（或前往控制台获取 Anthropic / Gemini 端点），填入 [zakoapi.ai/keys](https://zakoapi.ai/keys) 创建的密钥即可使用。
 
 ---
 
 <div align="center">
-  <img src="assets/images/icon.png" width="108" alt="朝花 AI" />
-  <h1>朝花 AI</h1>
+  <img src="assets/images/icon.png" width="108" alt="MewHub" />
+  <h1>MewHub</h1>
   <p>
     <strong>全平台 AI 对话与云端编程工作台</strong><br />
     <em>将灵动思考与远端工程，凝练于一处温润奶白的静谧空间。</em>
   </p>
   <p>
+    <a href="https://github.com/mizaawa/mewhub/actions/workflows/ci.yml"><img src="https://github.com/mizaawa/mewhub/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/mizaawa/mewhub/releases/latest"><img src="https://img.shields.io/github/v/release/mizaawa/mewhub?include_prereleases&amp;style=flat-square&amp;color=B87B5A" alt="Release" /></a>
     <img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-6E5A4F?style=flat-square" alt="支持平台" />
     <img src="https://img.shields.io/badge/%E6%8A%80%E6%9C%AF%E6%A0%88-Flutter%20%26%20Go-02569B?style=flat-square" alt="Flutter and Go" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4A7C59?style=flat-square" alt="AGPL-3.0" /></a>
@@ -86,7 +142,7 @@ See AGENTS.md for full documentation rules.
 
 ```mermaid
 flowchart LR
-    Client["朝花 AI 客户端 (Android / iOS / 桌面端)"]
+    Client["MewHub 客户端 (Android / iOS / 桌面端)"]
 
     subgraph Chat["对话模式"]
         Proto["四大原生协议 (OpenAI / Responses / Claude / Gemini)"]
@@ -116,7 +172,7 @@ flowchart LR
 
 ### 💬 多协议对话与自适应深度思考
 - **四种协议原生流式**：OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Google Gemini。
-- **任意第三方 API**：自定义 Base URL、请求路径、请求头与请求体，支持多 Key 轮询与余额查询；内置 **12 家供应商预设**（朝花 AI、OpenAI、Anthropic、Gemini、DeepSeek、OpenRouter、硅基流动、月之暗面、阿里云百炼、火山引擎、智谱、xAI），并支持本地 Ollama 与自定义网关。
+- **任意第三方 API**：自定义 Base URL、请求路径、请求头与请求体，支持多 Key 轮询与余额查询；内置 **12 家供应商预设**（Zako AI、OpenAI、Anthropic、Gemini、DeepSeek、OpenRouter、硅基流动、月之暗面、阿里云百炼、火山引擎、智谱、xAI），并支持本地 Ollama 与自定义网关。
 - **精细思考强度**：六档滑动条（`Auto` / `Low` / `Medium` / `High` / `XHigh` / `Max`）与 GPT 专属 `Persistent` 档位，模型不支持时自动降级。自动适配 Claude adaptive thinking、OpenAI `reasoning.effort` / `experimental.persistent`、Gemini `thinkingConfig` 以及 DeepSeek / Qwen / GLM / Kimi 思考开关，折叠展示并完整回传加密推理与签名。
 - **模型原生能力**：OpenAI / Claude / Gemini 内置联网搜索、Gemini URL 上下文与文生图模型调用。
 
@@ -174,17 +230,17 @@ flowchart LR
 
 ## 快速上手与安装
 
-1. 按下方开发说明从源码构建朝花版。首次引导或「设置 → 供应商 → 朝花 AI」中，填入自己的朝花 API 密钥。
-2. OpenAI Base URL: `https://newapi.zhaohua.fun/v1`
+1. **下载安装**：前往 **[GitHub Releases](https://github.com/mizaawa/mewhub/releases/latest)** 获取对应平台安装包。
+2. **接入模型网关**：在首次引导第 3 页粘贴 [ZaKoAPI](https://zakoapi.ai/keys) 密钥，或在**「设置 → 供应商」**添加任意兼容供应商。
 3. **立即开始**：直接开启多模型对话，或按下 <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> 进入**远端工作模式**通过 SSH 一键部署编程智能体。
 
 | 平台 | 发布包命名规则 | 安装说明 |
 | :--- | :--- | :--- |
-| **Android** | `ZhaoHuaAI-<version>-android-arm64-v8a.apk` | 大多数手机首选；不确定可下载 `*-universal.apk`（同步提供 `.aab`） |
-| **iOS** | `ZhaoHuaAI-<version>-ios-unsigned.ipa` | 未签名包，可使用 AltStore / SideStore / Sideloadly / TrollStore 自签安装 |
-| **Windows x64** | `ZhaoHuaAI-<version>-windows-x64.zip` | 便携版 ZIP，解压后直接运行 |
-| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | 内含 `bundle/`、`mewhub` launcher, `install.sh`, `mewhub.desktop` 与应用图标 icon |
-| **macOS** | `ZhaoHuaAI-<version>-macos.zip` | 未签名 `ZhaoHuaAI.app`；首次打开请右键 → **打开（Open）**，或在终端执行 `xattr -cr ZhaoHuaAI.app` |
+| **Android** | `MewHub-<version>-android-arm64-v8a.apk` | 大多数手机首选；不确定可下载 `*-universal.apk`（同步提供 `.aab`） |
+| **iOS** | `MewHub-<version>-ios-unsigned.ipa` | 未签名包，可使用 AltStore / SideStore / Sideloadly / TrollStore 自签安装 |
+| **Windows x64** | `MewHub-<version>-windows-x64.zip` | 便携版 ZIP，解压后直接运行 |
+| **Linux x64** | `MewHub-<version>-linux-amd64.deb` / `MewHub-<version>-linux-x64.tar.gz` | Debian/Ubuntu `.deb` 安装包，或内含 `mewhub` 启动脚本、`install.sh`、`mewhub.desktop` 与图标的便携包 |
+| **macOS** | `MewHub-<version>-macos.zip` | 未签名 `MewHub.app`；首次打开请右键 → **打开（Open）**，或在终端执行 `xattr -cr MewHub.app` |
 
 **远端工作模式服务端（Linux / macOS）：** 推荐在 App 内使用 **SSH 一键自动部署**，也可直接在服务器执行一键安装脚本：
 
@@ -250,4 +306,4 @@ CI 与 Release 使用独立构建号；跨渠道安装时请确认新 APK 的 `v
 
 本项目采用 **[AGPL-3.0](LICENSE)** 许可证。
 
-朝花 AI 的功能设计参考自 **[RikkaHub](https://github.com/rikkahub/rikkahub)**（AGPL-3.0）；本仓库为独立的跨平台 Flutter 与 Go 实现。
+MewHub 的功能设计参考自 **[RikkaHub](https://github.com/rikkahub/rikkahub)**（AGPL-3.0）；本仓库为独立的跨平台 Flutter 与 Go 实现。

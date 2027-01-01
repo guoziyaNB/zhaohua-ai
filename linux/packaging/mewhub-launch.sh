@@ -4,7 +4,7 @@ set -u
 SOURCE="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || readlink -f "$0")"
 SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
 BUNDLE_DIR="${SCRIPT_DIR}/bundle"
-BIN="${BUNDLE_DIR}/mewhub"
+BIN="${BUNDLE_DIR}/zhaohua-ai"
 
 FORCE_X11=0
 ARGS=()
@@ -17,12 +17,12 @@ for arg in "$@"; do
 done
 
 if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
-  echo "MewHub Desktop requires an active X11 or Wayland graphical session (DISPLAY / WAYLAND_DISPLAY is unset). For headless servers, use install-work.sh instead." >&2
+  echo "ZhaoHua AI Desktop requires an active X11 or Wayland graphical session (DISPLAY / WAYLAND_DISPLAY is unset). For headless servers, use install-work.sh instead." >&2
   exit 1
 fi
 
 if [ ! -x "$BIN" ]; then
-  echo "MewHub binary not found or not executable: $BIN" >&2
+  echo "ZhaoHua AI binary not found or not executable: $BIN" >&2
   exit 1
 fi
 
@@ -41,7 +41,7 @@ if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${GDK_BACKEND:-}" ]; then
   "$BIN" ${ARGS[@]+"${ARGS[@]}"}
   STATUS=$?
   if [ "$SECONDS" -lt 3 ] && { [ "$STATUS" -eq 134 ] || [ "$STATUS" -eq 139 ]; }; then
-    echo "Warning: MewHub exited with status $STATUS under Wayland within ${SECONDS}s; retrying once with GDK_BACKEND=x11." >&2
+    echo "Warning: ZhaoHua AI exited with status $STATUS under Wayland within ${SECONDS}s; retrying once with GDK_BACKEND=x11." >&2
     GDK_BACKEND=x11 exec "$BIN" ${ARGS[@]+"${ARGS[@]}"}
   fi
   exit "$STATUS"

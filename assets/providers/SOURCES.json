@@ -1,12 +1,12 @@
 [
   {
-    "id": "p-zhaohua",
-    "website": "https://newapi.zhaohua.fun",
-    "source": "ZhaoHua team poster, traced flower",
-    "sha256": "ef4ad0613dddcc04e8ced0fde1688c95fe72cbe40bef96a49090c4f46169cbc5",
+    "id": "p-zako",
+    "website": "https://api.zakoapi.ai",
+    "source": "https://api.zakoapi.ai (embedded site icon)",
+    "sha256": "dd45e63079a44e8ef0dc4bfaaf395d94d944ea288af883813bdbe6022c9b7201",
     "size": [
-      512,
-      512
+      128,
+      128
     ]
   },
   {

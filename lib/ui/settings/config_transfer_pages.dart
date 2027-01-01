@@ -304,7 +304,7 @@ class _ConfigQrReceivePageState extends State<ConfigQrReceivePage> {
     var changed = false;
     for (final raw in capture.barcodes.map((b) => b.rawValue).whereType<String>()) {
       if (!ConfigTransfer.looksLikeFrame(raw)) {
-        if (_hint == null) setState(() => _hint = t('这不是 朝花 AI 配置二维码', 'Not a ZhaoHua AI config code'));
+        if (_hint == null) setState(() => _hint = t('这不是 MewHub 配置二维码', 'Not a MewHub config code'));
         continue;
       }
       if (_assembler.add(raw)) changed = true;
@@ -338,7 +338,7 @@ class _ConfigQrReceivePageState extends State<ConfigQrReceivePage> {
             (!decoded.containsKey('providers') &&
                 !decoded.containsKey('assistants') &&
                 !decoded.containsKey('_transfer'))) {
-          setState(() => _hint = t('JSON 不是有效的 朝花 AI 配置格式', 'JSON is not a valid ZhaoHua AI configuration'));
+          setState(() => _hint = t('JSON 不是有效的 MewHub 配置格式', 'JSON is not a valid MewHub configuration'));
           return;
         }
         _done = true;
@@ -435,8 +435,8 @@ class _ConfigQrReceivePageState extends State<ConfigQrReceivePage> {
                 padding: const EdgeInsets.all(32),
                 child: Text(
                   t(
-                    '无法打开相机：${error.errorCode.name}\n请在系统设置中允许 朝花 AI 使用相机。',
-                    'Cannot open camera: ${error.errorCode.name}\nAllow camera access for ZhaoHua AI in system settings.',
+                    '无法打开相机：${error.errorCode.name}\n请在系统设置中允许 MewHub 使用相机。',
+                    'Cannot open camera: ${error.errorCode.name}\nAllow camera access for MewHub in system settings.',
                   ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white70),

@@ -11,38 +11,19 @@ import 'package:mewhub/ai/provider_config.dart';
 import 'package:mewhub/core/site_icon.dart';
 import 'package:mewhub/data/defaults.dart';
 import 'package:mewhub/data/provider_branding.dart';
+import 'package:mewhub/data/zhaohua_balance.dart';
 import 'package:mewhub/data/settings.dart';
 
 void main() {
-  test('restoring an upstream backup keeps the old key on its original provider', () {
-    final old = ProviderConfig(
-      id: 'p-zako',
-      kind: ProviderKind.openai,
-      name: 'Zako AI',
-      baseUrl: 'https://api.zakoapi.ai',
-      builtIn: true,
-      apiKey: 'old-fixture',
-    );
-    final restored = AppSettings.fromJson({
-      'providers': [old.toJson()],
-    });
-    final providers = AppSettings.fromJson(restored.toJson()).providers;
-    expect(providers.first.id, 'p-zhaohua');
-    expect(providers.first.apiKey, isEmpty);
-    expect(providers.singleWhere((p) => p.id == old.id).toJson(), old.toJson());
-  });
-
-  test('fresh install has ZhaoHua Responses first, /user/balance and all bundled website icons', () {
+  test('fresh install has 朝花 Responses first, wallet endpoint and all bundled website icons', () {
     final list = AppSettings.initial().providers;
     final p = list.first;
     expect(p.name, '朝花 AI');
     expect(p.isZhaoHua, isTrue);
-    expect(p.baseUrl, 'https://newapi.zhaohua.fun/v1');
+    expect(p.baseUrl, zhaohuaBaseUrl);
     expect(p.kind, ProviderKind.openai);
     expect(p.useResponsesApi, isTrue);
-    expect(p.balanceUrl.replaceAll('{{baseUrl}}', p.trimmedBaseUrl), 'https://newapi.zhaohua.fun/v1/user/balance');
-    expect(p.balancePath, 'balance_infos.0.total_balance');
-    expect(p.id, 'p-zhaohua');
+    expect(p.balanceUrl.replaceAll('{{baseUrl}}', p.trimmedBaseUrl), zhaohuaBalanceV1);
     expect(p.apiKey, isEmpty);
     expect(p.enabled, isTrue);
     expect(list.any((p) => p.id == 'p-ollama'), isFalse);
@@ -52,7 +33,7 @@ void main() {
     }
   });
 
-  test('existing settings preserve custom providers and restore the required ZhaoHua preset', () {
+  test('existing settings preserve custom providers and restore the required 朝花 preset', () {
     final custom = ProviderConfig(
       id: 'custom',
       kind: ProviderKind.openai,
@@ -79,7 +60,7 @@ void main() {
     expect(AppSettings.fromJson(deleted.toJson()).providers.first.isZhaoHua, isTrue);
   });
 
-  test('existing ZhaoHua keeps user data while its official identity and endpoint are restored', () {
+  test('existing 朝花 keeps user data while its official identity and endpoint are restored', () {
     final p = zhaohuaProvider().copyWith(
       apiKey: 'fixture-key',
       enabled: true,
@@ -106,7 +87,7 @@ void main() {
     expect(migrated.toJson(), p.toJson());
   });
 
-  test('normalization repairs tampered ZhaoHua name and base URL', () {
+  test('normalization repairs tampered 朝花 name and base URL', () {
     final tampered = zhaohuaProvider().copyWith(
       name: 'Editable name',
       baseUrl: 'https://example.invalid',
@@ -119,14 +100,14 @@ void main() {
     expect(locked.enabled, isTrue);
   });
 
-  test('normalization locks ZhaoHua on and stably groups enabled providers first', () {
+  test('normalization locks 朝花 on and stably groups enabled providers first', () {
     final defaults = defaultProviders();
     final offA = defaults[1];
     final onA = defaults[2].copyWith(enabled: true);
     final offB = defaults[3];
     final onB = defaults[4].copyWith(enabled: true);
-    final zhaohua = zhaohuaProvider().copyWith(enabled: false, apiKey: 'fixture-key');
-    final list = normalizeProviders([offA, onA, offB, zhaohua, onB]);
+    final zako = zhaohuaProvider().copyWith(enabled: false, apiKey: 'fixture-key');
+    final list = normalizeProviders([offA, onA, offB, zako, onB]);
     expect(list.map((p) => p.id), [zhaohuaProviderId, onA.id, onB.id, offA.id, offB.id]);
     expect(list.first.enabled, isTrue);
     expect(list.first.apiKey, 'fixture-key');
@@ -137,7 +118,7 @@ void main() {
     expect(restored.providers.single.enabled, isTrue);
   });
 
-  test('ZhaoHua uses the Responses protocol and the /v1/responses endpoint', () async {
+  test('朝花 uses the Responses protocol and the root /responses endpoint', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final requests = <(String, String, String?)>[];
     server.listen((req) async {
@@ -162,28 +143,28 @@ void main() {
       await req.response.close();
     });
     try {
-      final config = zhaohuaProvider().copyWith(baseUrl: 'http://127.0.0.1:${server.port}/v1', apiKey: 'fixture-key');
+      final config = zhaohuaProvider().copyWith(baseUrl: 'http://127.0.0.1:${server.port}', apiKey: 'fixture-key');
       final chunks = await providerFor(config).stream([
         ChatMessage.text(Role.user, 'ping'),
       ], GenerationParams(model: ModelConfig(modelId: 'fixture-model'), stream: false)).toList();
-      expect(requests, [('POST', '/v1/responses', 'Bearer fixture-key')]);
+      expect(requests, [('POST', '/responses', 'Bearer fixture-key')]);
       expect(chunks.whereType<TextDelta>().map((c) => c.text).join(), 'pong');
     } finally {
       await server.close(force: true);
     }
   });
 
-  test('live icon resolves declared relative URLs and never sends provider credentials', () async {
+  test('live icon can try the site root favicon without sending provider credentials', () async {
     final png = File('assets/providers/zhaohua.png').readAsBytesSync();
     final seen = <http.Request>[];
     final client = MockClient((req) async {
       seen.add(req);
-      if (req.url.path.isEmpty) return http.Response("<link href='/brand.png?x=1&amp;y=2' rel='shortcut icon'>", 200);
+      if (req.url.path == '/v1') return http.Response("<link href='brand.png?x=1&amp;y=2' rel='icon'>", 200);
       return http.Response.bytes(png, 200);
     });
-    final icon = await loadSiteIcon(Uri.parse(zhaohuaWebsite), client: client);
+    final icon = await loadSiteIcon(Uri.parse(zhaohuaBaseUrl), client: client);
     expect(icon, png);
-    expect(seen.last.url.toString(), '$zhaohuaWebsite/brand.png?x=1&y=2');
+    expect(seen.last.url.toString(), 'https://newapi.zhaohua.fun/brand.png?x=1&y=2');
     for (final req in seen) {
       expect(req.headers.containsKey('authorization'), isFalse);
       expect(req.headers.containsKey('x-api-key'), isFalse);
@@ -198,18 +179,18 @@ void main() {
       (_) async =>
           http.Response('<img alt="site icon" src="data:image/png;base64,${base64Encode(icons[visit++])}">', 403),
     );
-    expect(await loadSiteIcon(Uri.parse(zhaohuaWebsite), client: client), icons[0]);
-    expect(await loadSiteIcon(Uri.parse(zhaohuaWebsite), client: client), icons[1]);
+    expect(await loadSiteIcon(Uri.parse(zhaohuaBaseUrl), client: client), icons[0]);
+    expect(await loadSiteIcon(Uri.parse(zhaohuaBaseUrl), client: client), icons[1]);
     expect(visit, 2);
     client.close();
   });
 
   test('invalid favicon or offline request yields the bundled fallback', () async {
     final invalid = MockClient((_) async => http.Response('<html>not an icon</html>', 200));
-    expect(await loadSiteIcon(Uri.parse(zhaohuaWebsite), client: invalid), isNull);
+    expect(await loadSiteIcon(Uri.parse(zhaohuaBaseUrl), client: invalid), isNull);
     invalid.close();
     final offline = MockClient((_) async => throw const SocketException('offline'));
-    expect(await loadSiteIcon(Uri.parse(zhaohuaWebsite), client: offline), isNull);
+    expect(await loadSiteIcon(Uri.parse(zhaohuaBaseUrl), client: offline), isNull);
     offline.close();
   });
 

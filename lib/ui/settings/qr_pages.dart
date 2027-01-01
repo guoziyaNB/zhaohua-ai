@@ -101,8 +101,8 @@ class _QrScanPageState extends State<QrScanPage> {
                 padding: const EdgeInsets.all(32),
                 child: Text(
                   t(
-                    '无法打开相机：${error.errorCode.name}\n请在系统设置中允许 朝花 AI 使用相机。',
-                    'Cannot open camera: ${error.errorCode.name}\nAllow camera access for ZhaoHua AI in system settings.',
+                    '无法打开相机：${error.errorCode.name}\n请在系统设置中允许 MewHub 使用相机。',
+                    'Cannot open camera: ${error.errorCode.name}\nAllow camera access for MewHub in system settings.',
                   ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white70),

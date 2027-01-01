@@ -10,30 +10,86 @@ See AGENTS.md for full documentation rules.
   <strong>🌐 English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="README.ja.md">日本語</a>
 </p>
 
-<a href="https://newapi.zhaohua.fun/"><img width="100%" src="docs/assets/zhaohua-banner-en.png" alt="ZhaoHua AI" /></a>
+<p align="center">
+  <a href="https://zakoapi.ai/">
+    <img width="100%" alt="ZaKoAPI · One Key, 500+ Frontier AI Models · GPT · Claude · Gemini · Grok" src="docs/assets/zakoapi-banner-en.png" />
+  </a>
+</p>
 
-**[Website](https://newapi.zhaohua.fun/)** · **[Models & pricing](https://newapi.zhaohua.fun/pricing)** · **[Get an API key](https://newapi.zhaohua.fun/keys)**
+<h2 align="center">
+  <img src="assets/providers/zako.png" width="30" height="30" align="absmiddle" alt="ZaKoAPI" />
+  &nbsp;<a href="https://zakoapi.ai/">ZaKoAPI · Official Partner AI Gateway — zakoapi.ai ↗</a>
+</h2>
 
-Use one ZhaoHua key to switch between GPT, Claude, Gemini and DeepSeek. Check pricing and model access for your key’s group before you start.
+<p align="center">
+  <strong>One Key, All Frontier AI Models.</strong><br />
+  Stop paying five idle monthly subscriptions or slamming into single-account rate limits.<br />
+  Unlock <strong>500+ models across 40+ curated pools</strong> — GPT, Claude, Gemini, Grok, DeepSeek, Kimi, MiniMax, GLM, Qwen, plus 110+ image &amp; video generation models — all pure pay-as-you-go under a single API key.
+</p>
 
-> Independent edition based on [MewHub](https://github.com/mizaawa/mewhub), modified by ZhaoHua on 2026-12-31. Distributed under [AGPL-3.0](LICENSE), without warranty. Upstream releases are not ZhaoHua builds.
+<p align="center">
+  <a href="https://zakoapi.ai/"><img src="https://img.shields.io/badge/Visit_zakoapi.ai-3F3420?style=for-the-badge&amp;logo=rocket&amp;logoColor=white" alt="Visit zakoapi.ai" /></a>
+  &nbsp;
+  <a href="https://zakoapi.ai/model-plaza"><img src="https://img.shields.io/badge/Model_Plaza_%C2%B7_500%2B_Models-7E5600?style=for-the-badge&amp;logo=googlegemini&amp;logoColor=white" alt="Model Plaza" /></a>
+  &nbsp;
+  <a href="https://zakoapi.ai/keys"><img src="https://img.shields.io/badge/Get_API_Key-B8860B?style=for-the-badge&amp;logo=keycdn&amp;logoColor=white" alt="Get API Key" /></a>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Dimension</th>
+      <th>Official Subscriptions</th>
+      <th>ZaKoAPI (<a href="https://zakoapi.ai/">zakoapi.ai</a>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>💰 Pricing</strong></td>
+      <td>Fixed monthly fees even when unused</td>
+      <td><strong>Pure pay-as-you-go</strong> — tiered pools from budget rates (<code>0.03×</code> up) to high-cache stable &amp; official-key channels</td>
+    </tr>
+    <tr>
+      <td><strong>🧠 Model Breadth</strong></td>
+      <td>Locked to a single provider</td>
+      <td><strong>500+ models across 40+ pools</strong>: GPT, Claude, Gemini, Grok, DeepSeek, Kimi, MiniMax, GLM, Qwen, plus 110+ image &amp; video generation models</td>
+    </tr>
+    <tr>
+      <td><strong>⚡ Stability &amp; Caching</strong></td>
+      <td>Single-account rate limits &amp; throttling</td>
+      <td><strong>Multi-account pools, native high prompt caching &amp; auto-failover</strong> built for heavy coding agents</td>
+    </tr>
+    <tr>
+      <td><strong>🔌 Protocols &amp; Clients</strong></td>
+      <td>Fragmented keys and dashboards per tool</td>
+      <td><strong>One key, one dashboard</strong> with quotas &amp; analytics; native <strong>OpenAI</strong> (<code>/v1/responses</code> &amp; <code>/v1/chat/completions</code>), <strong>Anthropic</strong> &amp; <strong>Gemini</strong> — plug-and-play with MewHub, Claude Code, Codex CLI, Gemini CLI, OpenCode, Cursor, Windsurf, Cline, Roo Code, Cherry Studio, Dify &amp; Coze</td>
+    </tr>
+  </tbody>
+</table>
+
+> [!TIP]
+> **Built into MewHub with zero setup:** Zako AI is pre-configured as the **official partner** (`https://api.zakoapi.ai` — no `/v1` suffix needed, with native `/usage` balance tracking). Paste your key on **Onboarding Page 3** or **Settings → Providers → Zako AI** to power both **AI Chat** and **Remote Cloud Coding Agents** right away.
+>
+> **Using another client?** Point any OpenAI-compatible tool to `https://api.zakoapi.ai/v1` (or grab Anthropic / Gemini endpoints from the console) with a key from [zakoapi.ai/keys](https://zakoapi.ai/keys).
 
 ---
 
 <div align="center">
-  <img src="assets/images/icon.png" width="108" alt="ZhaoHua AI" />
-  <h1>ZhaoHua AI</h1>
+  <img src="assets/images/icon.png" width="108" alt="MewHub" />
+  <h1>MewHub</h1>
   <p>
     <strong>All-Platform AI Chat &amp; Remote Cloud Coding Studio</strong><br />
     <em>Fluid reasoning and remote engineering in one warm, milk-white space.</em>
   </p>
   <p>
+    <a href="https://github.com/mizaawa/mewhub/actions/workflows/ci.yml"><img src="https://github.com/mizaawa/mewhub/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/mizaawa/mewhub/releases/latest"><img src="https://img.shields.io/github/v/release/mizaawa/mewhub?include_prereleases&amp;style=flat-square&amp;color=B87B5A" alt="Release" /></a>
     <img src="https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-6E5A4F?style=flat-square" alt="Platforms" />
     <img src="https://img.shields.io/badge/Stack-Flutter%20%26%20Go-02569B?style=flat-square" alt="Flutter and Go" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-4A7C59?style=flat-square" alt="AGPL-3.0" /></a>
   </p>
   <p>
-    <a href="#why-zhaohua-ai"><strong>Why ZhaoHua AI</strong></a> ·
+    <a href="#why-mewhub"><strong>Why MewHub</strong></a> ·
     <a href="#architecture"><strong>Architecture</strong></a> ·
     <a href="#features"><strong>Features</strong></a> ·
     <a href="#remote-work-mode"><strong>Work Mode</strong></a> ·
@@ -45,7 +101,7 @@ Use one ZhaoHua key to switch between GPT, Claude, Gemini and DeepSeek. Check pr
 
 ---
 
-## Why ZhaoHua AI?
+## Why MewHub?
 
 <table>
   <tr>
@@ -86,7 +142,7 @@ Use one ZhaoHua key to switch between GPT, Claude, Gemini and DeepSeek. Check pr
 
 ```mermaid
 flowchart LR
-    Client["ZhaoHua AI Client (Android / iOS / Desktop)"]
+    Client["MewHub Client (Android / iOS / Desktop)"]
 
     subgraph Chat["Chat Mode"]
         Proto["4 Native Protocols (OpenAI / Responses / Claude / Gemini)"]
@@ -116,7 +172,7 @@ flowchart LR
 
 ### 💬 Multi-Protocol Chat & Adaptive Reasoning
 - **Four Native Streaming Protocols**: OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini.
-- **Any Compatible Gateway**: Custom Base URL, path, headers, and request body; multi-key rotation and balance queries; **12 built-in presets** (ZhaoHua AI, OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, SiliconFlow, Moonshot, Bailian, Volcengine, Zhipu, xAI) plus custom and local/Ollama endpoints.
+- **Any Compatible Gateway**: Custom Base URL, path, headers, and request body; multi-key rotation and balance queries; **12 built-in presets** (Zako AI, OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, SiliconFlow, Moonshot, Bailian, Volcengine, Zhipu, xAI) plus custom and local/Ollama endpoints.
 - **Per-Model Reasoning Control**: Six-step slider (`Auto` / `Low` / `Medium` / `High` / `XHigh` / `Max`) with automatic fallback and GPT-exclusive `Persistent` mode. Maps natively to Claude adaptive thinking, OpenAI `reasoning.effort` / `experimental.persistent`, Gemini `thinkingConfig`, and DeepSeek/Qwen/GLM/Kimi switches. Collapsible thoughts with preserved signatures and encrypted reasoning across multi-turn tool calls.
 - **Built-In Model Capabilities**: Native OpenAI / Claude / Gemini web search, Gemini URL context, and image generation.
 
@@ -174,17 +230,17 @@ All three single-agent instances coexist cleanly on the same host with separate 
 
 ## Quick Start & Installation
 
-1. Build this edition from the source below. In Settings → Providers → 朝花 AI, enter your own ZhaoHua key.
-2. OpenAI Base URL: `https://newapi.zhaohua.fun/v1`
+1. **Download** the package for your platform from **[GitHub Releases](https://github.com/mizaawa/mewhub/releases/latest)**.
+2. **Connect a gateway** — paste your [ZaKoAPI](https://zakoapi.ai/keys) key on Onboarding Page 3 (or add any custom provider under **Settings → Providers**).
 3. **Start creating** — chat right away, or switch to **Work Mode** (<kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd>) to deploy a remote coding agent over SSH.
 
 | Platform | Release Asset Pattern | Notes |
 | :--- | :--- | :--- |
-| **Android** | `ZhaoHuaAI-<version>-android-arm64-v8a.apk` | Most modern phones; use `*-universal.apk` if unsure (`.aab` also published) |
-| **iOS** | `ZhaoHuaAI-<version>-ios-unsigned.ipa` | Unsigned — sideload via AltStore, SideStore, Sideloadly, or TrollStore |
-| **Windows x64** | `ZhaoHuaAI-<version>-windows-x64.zip` | Portable ZIP — extract and run |
-| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | Includes `bundle/`, `ZhaoHuaAI-<version>-linux-amd64.deb`, `mewhub` launcher, `install.sh`, `mewhub.desktop`, and icon |
-| **macOS** | `ZhaoHuaAI-<version>-macos.zip` | Unsigned `ZhaoHuaAI.app` — first launch: right-click → **Open**, or run `xattr -cr ZhaoHuaAI.app` |
+| **Android** | `MewHub-<version>-android-arm64-v8a.apk` | Most modern phones; use `*-universal.apk` if unsure (`.aab` also published) |
+| **iOS** | `MewHub-<version>-ios-unsigned.ipa` | Unsigned — sideload via AltStore, SideStore, Sideloadly, or TrollStore |
+| **Windows x64** | `MewHub-<version>-windows-x64.zip` | Portable ZIP — extract and run |
+| **Linux x64** | `MewHub-<version>-linux-amd64.deb` / `MewHub-<version>-linux-x64.tar.gz` | Debian/Ubuntu `.deb` package, or portable bundle with `mewhub` launcher, `install.sh`, `mewhub.desktop`, and icon |
+| **macOS** | `MewHub-<version>-macos.zip` | Unsigned `MewHub.app` — first launch: right-click → **Open**, or run `xattr -cr MewHub.app` |
 
 **Remote Work Mode Server (Linux / macOS):** Recommended via in-app **SSH Auto-Deploy**, or install directly on your server:
 
@@ -250,4 +306,4 @@ CI and Release use separate build numbers; when switching between channels, veri
 
 Licensed under **[AGPL-3.0](LICENSE)**.
 
-ZhaoHua AI's feature set is inspired by **[RikkaHub](https://github.com/rikkahub/rikkahub)** (AGPL-3.0); this repository is an independent cross-platform Flutter & Go implementation.
+MewHub's feature set is inspired by **[RikkaHub](https://github.com/rikkahub/rikkahub)** (AGPL-3.0); this repository is an independent cross-platform Flutter & Go implementation.

@@ -3,10 +3,10 @@ name: Release
 # Builds installable packages and attaches them to a GitHub Release.
 #
 # Triggers:
-#   - pushing a tag like zhaohua-v1.2.3 (separate from upstream v* tags)
+#   - pushing a tag like v1.2.3 (creates the release automatically)
 #   - manual run with an existing tag
 #
-# Optional repository secrets for a stable Android signature (all four required together):
+# Required repository secrets for a stable Android signature:
 #   ANDROID_KEYSTORE_BASE64   base64 of the .jks file
 #   ANDROID_KEYSTORE_PASSWORD
 #   ANDROID_KEY_ALIAS
@@ -14,11 +14,11 @@ name: Release
 
 on:
   push:
-    tags: ['zhaohua-v*']
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to build (e.g. zhaohua-v1.0.0)'
+        description: 'Existing tag to build (e.g. v1.0.0)'
         required: true
 
 concurrency:
@@ -45,11 +45,11 @@ jobs:
         shell: bash
         run: |
           tag="$TAG"
-          if ! [[ "$tag" =~ ^zhaohua-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            echo "::error::Expected zhaohua-vMAJOR.MINOR.PATCH[-suffix], got '$tag'"
+          version="${tag#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Tag '$tag' is not semver (expected vMAJOR.MINOR.PATCH[-suffix])"
             exit 1
           fi
-          version="${tag#zhaohua-v}"
           core="${version%%-*}"
           IFS=. read -r ma mi pa <<< "$core"
           build=$(( ma * 10000 + mi * 100 + pa ))
@@ -91,7 +91,7 @@ jobs:
           exit "$result"
 
   android:
-    name: Android APK (signed AAB when configured)
+    name: Android APK + AAB
     needs: [meta, test]
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -129,24 +129,16 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          missing=0
           for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then missing=$((missing + 1)); fi
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing Android signing secret: $name"
+              exit 1
+            fi
           done
-          if [ "$missing" -eq 4 ]; then
-            echo "::warning::No Android release key: APKs will be preview/debug-signed; no AAB will be published."
-            echo "mode=preview" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ "$missing" -ne 0 ]; then
-            echo "::error::Configure all four Android signing secrets or none of them."
-            exit 1
-          fi
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           test -s "$RUNNER_TEMP/release.jks"
           echo "path=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
-          echo "mode=signed" >> "$GITHUB_OUTPUT"
 
       - name: Build
         shell: bash
@@ -157,33 +149,21 @@ jobs:
           MEWHUB_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           VERSION: ${{ needs.meta.outputs.version }}
           BUILD: ${{ needs.meta.outputs.build }}
-          SIGNING_MODE: ${{ steps.sign.outputs.mode }}
         run: |
           # Same versionCode for split and universal APKs, so users can switch
           # between them without Android treating it as a downgrade.
           flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$BUILD" \
             --android-project-arg=force-version-code-ignoring-abi=true
           flutter build apk --release --build-name="$VERSION" --build-number="$BUILD"
-          if [ "$SIGNING_MODE" = signed ]; then
-            flutter build appbundle --release --build-name="$VERSION" --build-number="$BUILD"
-            suffix=""
-          else
-            suffix="-preview-debug-signed"
-          fi
+          flutter build appbundle --release --build-name="$VERSION" --build-number="$BUILD"
           mkdir -p dist
           out=build/app/outputs/flutter-apk
-          cp "$out/app-arm64-v8a-release.apk"   "dist/ZhaoHuaAI-$VERSION-android-arm64-v8a$suffix.apk"
-          cp "$out/app-armeabi-v7a-release.apk" "dist/ZhaoHuaAI-$VERSION-android-armeabi-v7a$suffix.apk"
-          cp "$out/app-x86_64-release.apk"      "dist/ZhaoHuaAI-$VERSION-android-x86_64$suffix.apk"
-          cp "$out/app-release.apk"             "dist/ZhaoHuaAI-$VERSION-android-universal$suffix.apk"
-          if [ "$SIGNING_MODE" = signed ]; then
-            cp build/app/outputs/bundle/release/app-release.aab "dist/ZhaoHuaAI-$VERSION-android.aab"
-          fi
-          printf '%s\n' "$SIGNING_MODE" > dist/android-signing-mode.txt
-          (cd dist && sha256sum ./*.apk > SHA256SUMS-android.txt)
-          if [ "$SIGNING_MODE" = signed ]; then
-            (cd dist && sha256sum ./*.aab >> SHA256SUMS-android.txt)
-          fi
+          cp "$out/app-arm64-v8a-release.apk"   "dist/MewHub-$VERSION-android-arm64-v8a.apk"
+          cp "$out/app-armeabi-v7a-release.apk" "dist/MewHub-$VERSION-android-armeabi-v7a.apk"
+          cp "$out/app-x86_64-release.apk"      "dist/MewHub-$VERSION-android-x86_64.apk"
+          cp "$out/app-release.apk"             "dist/MewHub-$VERSION-android-universal.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "dist/MewHub-$VERSION-android.aab"
+          (cd dist && sha256sum ./*.apk ./*.aab > SHA256SUMS-android.txt)
           ls -la dist
 
       - uses: actions/upload-artifact@v7
@@ -218,7 +198,7 @@ jobs:
           flutter build ios --release --no-codesign --build-name="$VERSION" --build-number="$BUILD"
           mkdir -p dist Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry "dist/ZhaoHuaAI-$VERSION-ios-unsigned.ipa" Payload
+          zip -qry "dist/MewHub-$VERSION-ios-unsigned.ipa" Payload
           (cd dist && shasum -a 256 ./*.ipa > SHA256SUMS-ios.txt)
           ls -la dist
 
@@ -256,7 +236,7 @@ jobs:
         run: |
           flutter build windows --release --build-name="$env:VERSION" --build-number="$env:BUILD"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "dist/ZhaoHuaAI-$($env:VERSION)-windows-x64.zip" -Force
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "dist/MewHub-$($env:VERSION)-windows-x64.zip" -Force
 
       - name: Generate checksums
         shell: bash
@@ -324,13 +304,13 @@ jobs:
           rm -rf dist linux-stage deb-root
           mkdir -p dist linux-stage/bundle
           cp -a "${BUNDLE_DIR}/." linux-stage/bundle/
-          cp linux/packaging/mewhub-launch.sh linux-stage/mewhub
+          cp linux/packaging/mewhub-launch.sh linux-stage/zhaohua-ai
           cp linux/packaging/install.sh linux-stage/install.sh
           cp linux/packaging/uninstall.sh linux-stage/uninstall.sh
-          chmod 0755 linux-stage/mewhub linux-stage/install.sh linux-stage/uninstall.sh
-          cp linux/packaging/mewhub.desktop linux-stage/fun.zhaohua.chat.desktop
+          chmod 0755 linux-stage/zhaohua-ai linux-stage/install.sh linux-stage/uninstall.sh
+          cp linux/packaging/mewhub.desktop linux-stage/mewhub.desktop
           cp linux/packaging/mewhub.png linux-stage/mewhub.png
-          tar -czf "dist/ZhaoHuaAI-$VERSION-linux-x64.tar.gz" -C linux-stage .
+          tar -czf "dist/MewHub-$VERSION-linux-x64.tar.gz" -C linux-stage .
 
           mkdir -p deb-root/DEBIAN \
             deb-root/opt/mewhub-client/bundle \
@@ -339,17 +319,16 @@ jobs:
             deb-root/usr/share/icons/hicolor/256x256/apps
           chmod 0755 deb-root/DEBIAN
           cp -a "${BUNDLE_DIR}/." deb-root/opt/mewhub-client/bundle/
-          cp linux/packaging/mewhub-launch.sh deb-root/opt/mewhub-client/mewhub
-          chmod 0755 deb-root/opt/mewhub-client/mewhub
-          ln -s /opt/mewhub-client/mewhub deb-root/usr/bin/mewhub
+          cp linux/packaging/mewhub-launch.sh deb-root/opt/mewhub-client/zhaohua-ai
+          chmod 0755 deb-root/opt/mewhub-client/zhaohua-ai
+          ln -s /opt/mewhub-client/zhaohua-ai deb-root/usr/bin/mewhub
           cp linux/packaging/mewhub.png deb-root/usr/share/icons/hicolor/256x256/apps/mewhub.png
           chmod 0644 deb-root/usr/share/icons/hicolor/256x256/apps/mewhub.png
-          cat > deb-root/usr/share/applications/fun.zhaohua.chat.desktop <<'EOF'
+          cat > deb-root/usr/share/applications/mewhub.desktop <<'EOF'
           [Desktop Entry]
           Type=Application
           Version=1.0
           Name=ZhaoHua AI
-          Name[zh]=朝花 AI
           Comment=ZhaoHua AI Chat & Remote Work Client
           Exec=/usr/bin/mewhub %U
           Icon=mewhub
@@ -357,9 +336,9 @@ jobs:
           Categories=Utility;Development;Network;
           StartupWMClass=fun.zhaohua.chat
           EOF
-          chmod 0644 deb-root/usr/share/applications/fun.zhaohua.chat.desktop
+          chmod 0644 deb-root/usr/share/applications/mewhub.desktop
           cat > deb-root/DEBIAN/control <<EOF
-          Package: zhaohua-ai
+          Package: mewhub
           Version: ${VERSION}
           Section: utils
           Priority: optional
@@ -384,7 +363,7 @@ jobs:
           EOF
             chmod 0755 "deb-root/DEBIAN/${hook}"
           done
-          dpkg-deb --build --root-owner-group deb-root "dist/ZhaoHuaAI-$VERSION-linux-amd64.deb"
+          dpkg-deb --build --root-owner-group deb-root "dist/MewHub-$VERSION-linux-amd64.deb"
 
           (cd dist && sha256sum ./*.tar.gz ./*.deb | sort > SHA256SUMS-linux.txt)
           ls -la dist
@@ -423,7 +402,7 @@ jobs:
         run: |
           flutter build macos --release --build-name="$VERSION" --build-number="$BUILD"
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/'ZhaoHua AI.app' "dist/ZhaoHuaAI-$VERSION-macos.zip"
+          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/ZhaoHua AI.app "dist/MewHub-$VERSION-macos.zip"
           (cd dist && shasum -a 256 ./*.zip > SHA256SUMS-macos.txt)
           ls -la dist
 
@@ -740,12 +719,6 @@ jobs:
       - name: Release notes
         shell: bash
         run: |
-          mode=$(cat dist/android-signing-mode.txt)
-          case "$mode" in
-            signed) suffix="" ;;
-            preview) suffix="-preview-debug-signed" ;;
-            *) echo "::error::Invalid Android signing mode: $mode"; exit 1 ;;
-          esac
           {
             if [ -f "docs/releases/v$VERSION.md" ]; then
               cat "docs/releases/v$VERSION.md"
@@ -755,33 +728,25 @@ jobs:
             echo
             echo "| Platform | File |"
             echo "|---|---|"
-            echo "| Android, most phones (64-bit) | \`ZhaoHuaAI-$VERSION-android-arm64-v8a$suffix.apk\` |"
-            echo "| Android, older 32-bit phones | \`ZhaoHuaAI-$VERSION-android-armeabi-v7a$suffix.apk\` |"
-            echo "| Android, x86_64 devices | \`ZhaoHuaAI-$VERSION-android-x86_64$suffix.apk\` |"
-            echo "| Android, any device | \`ZhaoHuaAI-$VERSION-android-universal$suffix.apk\` |"
-            if [ "$mode" = signed ]; then
-              echo "| Android, Google Play upload | \`ZhaoHuaAI-$VERSION-android.aab\` |"
-            else
-              echo "| Android signing | Preview APKs use the debug key, cannot update a release-key installation; no Play Store AAB. |"
-            fi
-            echo "| iOS, unsigned (sign before installing) | \`ZhaoHuaAI-$VERSION-ios-unsigned.ipa\` |"
-            echo "| Windows x64 (portable ZIP) | \`ZhaoHuaAI-$VERSION-windows-x64.zip\` |"
-            echo "| Linux x64 (bundle + installer) | \`ZhaoHuaAI-$VERSION-linux-x64.tar.gz\` |"
-            echo "| macOS, unsigned (\`ZhaoHua AI.app\`) | \`ZhaoHuaAI-$VERSION-macos.zip\` |"
-            echo "| Linux x64 (Debian/Ubuntu package) | \`ZhaoHuaAI-$VERSION-linux-amd64.deb\` |"
+            echo "| Android, most phones (64-bit) | \`MewHub-$VERSION-android-arm64-v8a.apk\` |"
+            echo "| Android, older 32-bit phones | \`MewHub-$VERSION-android-armeabi-v7a.apk\` |"
+            echo "| Android, x86_64 devices | \`MewHub-$VERSION-android-x86_64.apk\` |"
+            echo "| Android, any device | \`MewHub-$VERSION-android-universal.apk\` |"
+            echo "| Android, Google Play upload | \`MewHub-$VERSION-android.aab\` |"
+            echo "| iOS, unsigned (sign before installing) | \`MewHub-$VERSION-ios-unsigned.ipa\` |"
+            echo "| Windows x64 (portable ZIP) | \`MewHub-$VERSION-windows-x64.zip\` |"
+            echo "| Linux x64 (portable bundle + installer) | \`MewHub-$VERSION-linux-x64.tar.gz\` |"
+            echo "| Linux x64 (Debian/Ubuntu package) | \`MewHub-$VERSION-linux-amd64.deb\` |"
+            echo "| macOS, unsigned (\`ZhaoHua AI.app\`) | \`MewHub-$VERSION-macos.zip\` |"
             echo "| WorkPack, Linux x86_64 (VPS/Server) | \`MewHub-WorkPack-$VERSION-linux-x86_64.tar.gz\` |"
             echo "| WorkPack, Linux ARM64 (VPS/NAS/Pi) | \`MewHub-WorkPack-$VERSION-linux-arm64.tar.gz\` |"
             echo "| WorkPack, macOS Apple Silicon | \`MewHub-WorkPack-$VERSION-darwin-arm64.tar.gz\` |"
             echo "| WorkPack, macOS Intel | \`MewHub-WorkPack-$VERSION-darwin-x86_64.tar.gz\` |"
             echo "| WorkPack one-click installer & manifest | \`install-work.sh\` & \`workpack-manifest.json\` |"
             echo
-            echo "> **macOS note:** \`ZhaoHuaAI-$VERSION-macos.zip\` is currently unsigned. On first launch, right-click \`ZhaoHua AI.app\` → **Open**, or run \`xattr -cr 'ZhaoHua AI.app'\`."
+            echo "> **macOS note:** \`MewHub-$VERSION-macos.zip\` is currently unsigned. On first launch, right-click \`MewHub.app\` → **Open**, or run \`xattr -cr "ZhaoHua AI.app"\`."
             echo
-            echo "### SHA-256 checksums"
-            echo
-            echo '```text'
-            cat dist/SHA256SUMS-{android,ios,windows,linux,macos,workpack}.txt | sort
-            echo '```'
+            echo "SHA-256 checksums: \`SHA256SUMS.txt\` (combined) and per-platform \`SHA256SUMS-{android,ios,windows,linux,macos,workpack}.txt\`."
           } > notes.md
 
       - name: Verify packages and publish the complete draft
@@ -792,15 +757,8 @@ jobs:
           PRERELEASE: ${{ needs.meta.outputs.prerelease }}
         run: |
           export LC_ALL=C
-          prefix="./ZhaoHuaAI-$VERSION"
-          mode=$(cat android-signing-mode.txt)
-          case "$mode" in
-            signed) suffix="" ;;
-            preview) suffix="-preview-debug-signed" ;;
-            *) echo "::error::Invalid Android signing mode: $mode"; exit 1 ;;
-          esac
-          android=("$prefix"-android-{arm64-v8a,armeabi-v7a,universal,x86_64}"$suffix".apk)
-          if [ "$mode" = signed ]; then android+=("$prefix-android.aab"); fi
+          prefix="./MewHub-$VERSION"
+          android=("$prefix"-android-{arm64-v8a,armeabi-v7a,universal,x86_64}.apk "$prefix-android.aab")
           ios="$prefix-ios-unsigned.ipa"
           windows="$prefix-windows-x64.zip"
           linux=("$prefix-linux-x64.tar.gz" "$prefix-linux-amd64.deb")
@@ -829,7 +787,7 @@ jobs:
           sha256sum "$macos" | diff -u SHA256SUMS-macos.txt -
           sha256sum "${workpack[@]}" | sort | diff -u <(sort SHA256SUMS-workpack.txt) -
           cat "${per_platform_sums[@]}" | sort > SHA256SUMS.txt
-          assets=("${android[@]}" "$ios" "$windows" "${linux[@]}" "$macos" "${workpack[@]}")
+          assets=("${android[@]}" "$ios" "$windows" "${linux[@]}" "$macos" "${workpack[@]}" "${per_platform_sums[@]}" ./SHA256SUMS.txt)
 
           # A null release is different from a failed lookup. Never overwrite a public release on retry.
           state=$(gh api graphql -F owner='{owner}' -F repo='{repo}' -f tag="$TAG" \
@@ -838,14 +796,14 @@ jobs:
             }' --jq '.data.repository.release | if . == null then "new" elif .isDraft then "draft" else "published" end')
           case "$state" in
             new) gh release create "$TAG" --verify-tag --draft --prerelease="$PRERELEASE" \
-                   --title "ZhaoHua AI $TAG" --notes-file ../notes.md --generate-notes ;;
+                   --title "MewHub $TAG" --notes-file ../notes.md --generate-notes ;;
             draft) echo "Resuming the draft for $TAG" ;;
             *) echo "::error::Refusing to change a non-draft release: $TAG ($state)"; exit 1 ;;
           esac
           gh release upload "$TAG" "${assets[@]}" --clobber
 
-          # Compare GitHub's digest for every uploaded installer. Checksum text is kept in release notes, not Assets.
-          cat SHA256SUMS.txt | sort > "$RUNNER_TEMP/expected.sha256"
+          # Compare GitHub's digest for every uploaded asset (including the checksum files) before going public.
+          { cat SHA256SUMS.txt; sha256sum "${per_platform_sums[@]}" ./SHA256SUMS.txt; } | sort > "$RUNNER_TEMP/expected.sha256"
           gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | "\(.digest | ltrimstr("sha256:"))  ./\(.name)"' \
             | sort | diff -u "$RUNNER_TEMP/expected.sha256" -
           gh release edit "$TAG" --draft=false --prerelease="$PRERELEASE"

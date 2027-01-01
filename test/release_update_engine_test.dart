@@ -19,15 +19,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('default distribution does not check upstream even on forced refresh', () async {
-    final controller = ReleaseUpdateController(versionLoader: () async => '1.0.0');
-    addTearDown(controller.dispose);
-    await controller.init();
-    expect(controller.hasReleaseFeed, isFalse);
-    expect(await controller.refresh(force: true), isNull);
-    expect(controller.lastStatus, isNull);
-  });
-
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -332,14 +323,15 @@ void main() {
     });
 
     tearDown(() async {
-      // Windows can briefly retain cache entries after a background write.
-      for (var attempt = 0; await tempDir.exists(); attempt++) {
-        try {
-          await tempDir.delete(recursive: true);
-          break;
-        } on FileSystemException catch (e) {
-          if (!Platform.isWindows || !{32, 145}.contains(e.osError?.errorCode) || attempt >= 8) rethrow;
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+      if (await tempDir.exists()) {
+        for (var attempt = 0; attempt < 5; attempt++) {
+          try {
+            await tempDir.delete(recursive: true);
+            break;
+          } on FileSystemException {
+            if (attempt == 4) rethrow;
+            await Future<void>.delayed(const Duration(milliseconds: 40));
+          }
         }
       }
     });

@@ -10,30 +10,86 @@ See AGENTS.md for full documentation rules.
   <a href="README.md">English</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <strong>🌐 日本語</strong>
 </p>
 
-<a href="https://newapi.zhaohua.fun/"><img width="100%" src="docs/assets/zhaohua-banner-ja.png" alt="朝花 AI" /></a>
+<p align="center">
+  <a href="https://zakoapi.ai/">
+    <img width="100%" alt="ZaKoAPI · 1つのAPIキーで、500+の最先端AIモデルへ · GPT · Claude · Gemini · Grok" src="docs/assets/zakoapi-banner-ja.png" />
+  </a>
+</p>
 
-**[公式サイト](https://newapi.zhaohua.fun/)** · **[モデルと料金](https://newapi.zhaohua.fun/pricing)** · **[API キーを作成](https://newapi.zhaohua.fun/keys)**
+<h2 align="center">
+  <img src="assets/providers/zako.png" width="30" height="30" align="absmiddle" alt="ZaKoAPI" />
+  &nbsp;<a href="https://zakoapi.ai/">ZaKoAPI · 公式パートナー AI ゲートウェイ — zakoapi.ai ↗</a>
+</h2>
 
-朝花のキーひとつで GPT、Claude、Gemini、DeepSeek を切り替えられます。利用できるモデルと料金はキーのグループによって異なります。
+<p align="center">
+  <strong>1つのAPIキーで、世界トップクラスの500+ AIモデルを自在に。</strong><br />
+  複数の月額サブスクリプションや、単一アカウントのレート制限から解放されます。<br />
+  <strong>40以上の厳選プール・500以上のモデル</strong>（GPT、Claude、Gemini、Grok、DeepSeek、Kimi、MiniMax、GLM、Qwen、さらに110+の画像・動画生成モデル）を完全従量課金で統合利用できます。
+</p>
 
-> [MewHub](https://github.com/mizaawa/mewhub) を基に朝花が 2026-12-31 に変更した独立版です。[AGPL-3.0](LICENSE) の下で無保証で提供します。上流の配布物は朝花版ではありません。
+<p align="center">
+  <a href="https://zakoapi.ai/"><img src="https://img.shields.io/badge/%E5%85%AC%E5%BC%8F%E3%82%B5%E3%82%A4%E3%83%88_zakoapi.ai-3F3420?style=for-the-badge&amp;logo=rocket&amp;logoColor=white" alt="公式サイト zakoapi.ai" /></a>
+  &nbsp;
+  <a href="https://zakoapi.ai/model-plaza"><img src="https://img.shields.io/badge/%E3%83%A2%E3%83%87%E3%83%AB%E4%B8%80%E8%A6%A7_%C2%B7_500%2B_%E3%83%A2%E3%83%87%E3%83%AB-7E5600?style=for-the-badge&amp;logo=googlegemini&amp;logoColor=white" alt="モデル一覧・料金" /></a>
+  &nbsp;
+  <a href="https://zakoapi.ai/keys"><img src="https://img.shields.io/badge/API%E3%82%AD%E3%83%BC%E3%82%92%E7%99%BA%E8%A1%8C-B8860B?style=for-the-badge&amp;logo=keycdn&amp;logoColor=white" alt="APIキーを発行" /></a>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>比較項目</th>
+      <th>各社の公式サブスクリプション</th>
+      <th>ZaKoAPI (<a href="https://zakoapi.ai/">zakoapi.ai</a>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>💰 料金体系</strong></td>
+      <td>使わない月も固定の月額課金</td>
+      <td><strong>完全従量課金</strong>——手軽な低倍率プール（<code>0.03×</code>〜）から高キャッシュ安定プール・公式キー枠まで柔軟に選択可能</td>
+    </tr>
+    <tr>
+      <td><strong>🧠 対応モデル</strong></td>
+      <td>単一プロバイダーに固定</td>
+      <td><strong>40+プール / 500+モデル</strong>：GPT、Claude、Gemini、Grok、DeepSeek、Kimi、MiniMax、GLM、Qwen、さらに110+の画像・動画生成モデル</td>
+    </tr>
+    <tr>
+      <td><strong>⚡ 安定性・キャッシュ</strong></td>
+      <td>単一アカウントのレート制限で停止しがち</td>
+      <td><strong>マルチアカウントプール・高キャッシュヒット・自動フェイルオーバー</strong>で、高負荷なコーディングエージェントにも最適</td>
+    </tr>
+    <tr>
+      <td><strong>🔌 プロトコル・連携</strong></td>
+      <td>ツールごとにキーと管理画面が分散</td>
+      <td><strong>1つのキー・1つのダッシュボード</strong>で上限と利用統計を一元管理。<strong>OpenAI</strong>（<code>/v1/responses</code>・<code>/v1/chat/completions</code>）・<strong>Anthropic</strong>・<strong>Gemini</strong> にネイティブ対応し、MewHub、Claude Code、Codex CLI、Gemini CLI、OpenCode、Cursor、Windsurf、Cline、Roo Code、Cherry Studio、Dify、Coze ですぐに利用可能</td>
+    </tr>
+  </tbody>
+</table>
+
+> [!TIP]
+> **MewHub なら設定ゼロで即利用：** Zako AI は**公式パートナー**として標準組み込み済みです（エンドポイントは `https://api.zakoapi.ai`、`/v1` サフィックス不要、`/usage` 残高表示対応）。**初回オンボーディング3ページ目**または**「設定 → プロバイダー → Zako AI」**にAPIキーを貼り付けるだけで、**AIチャット**と**リモートクラウド開発エージェント**の両方をすぐ動かせます。
+>
+> **他のクライアントで使う場合：** OpenAI互換クライアントの Base URL に `https://api.zakoapi.ai/v1` を設定し（Anthropic / Gemini 用エンドポイントはコンソールで確認可能）、[zakoapi.ai/keys](https://zakoapi.ai/keys) で発行したキーを入力してください。
 
 ---
 
 <div align="center">
-  <img src="assets/images/icon.png" width="108" alt="朝花 AI" />
-  <h1>朝花 AI</h1>
+  <img src="assets/images/icon.png" width="108" alt="MewHub" />
+  <h1>MewHub</h1>
   <p>
     <strong>全プラットフォーム対応 AI チャット＆リモートクラウド開発スタジオ</strong><br />
     <em>柔らかなミルクホワイトの空間で、深い思考とリモート開発をひとつに。</em>
   </p>
   <p>
+    <a href="https://github.com/mizaawa/mewhub/actions/workflows/ci.yml"><img src="https://github.com/mizaawa/mewhub/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/mizaawa/mewhub/releases/latest"><img src="https://img.shields.io/github/v/release/mizaawa/mewhub?include_prereleases&amp;style=flat-square&amp;color=B87B5A" alt="Release" /></a>
     <img src="https://img.shields.io/badge/%E5%AF%BE%E5%BF%9C%E7%92%B0%E5%A2%83-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-6E5A4F?style=flat-square" alt="対応プラットフォーム" />
     <img src="https://img.shields.io/badge/%E6%8A%80%E8%A1%93%E6%A7%8B%E6%88%90-Flutter%20%26%20Go-02569B?style=flat-square" alt="Flutter and Go" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9-AGPL--3.0-4A7C59?style=flat-square" alt="AGPL-3.0" /></a>
   </p>
   <p>
-    <a href="#朝花-ai-の強み"><strong>強み</strong></a> ·
+    <a href="#mewhub-の強み"><strong>強み</strong></a> ·
     <a href="#アーキテクチャ"><strong>構成</strong></a> ·
     <a href="#主な機能"><strong>主な機能</strong></a> ·
     <a href="#リモートワークモード"><strong>ワークモード</strong></a> ·
@@ -45,7 +101,7 @@ See AGENTS.md for full documentation rules.
 
 ---
 
-## 朝花 AI の強み
+## MewHub の強み
 
 <table>
   <tr>
@@ -86,7 +142,7 @@ See AGENTS.md for full documentation rules.
 
 ```mermaid
 flowchart LR
-    Client["朝花 AI クライアント (Android / iOS / Desktop)"]
+    Client["MewHub クライアント (Android / iOS / Desktop)"]
 
     subgraph Chat["チャットモード"]
         Proto["4種ネイティブプロトコル (OpenAI / Responses / Claude / Gemini)"]
@@ -116,7 +172,7 @@ flowchart LR
 
 ### 💬 マルチプロトコルチャット＆推論コントロール
 - **4種のネイティブストリーミング**：OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Google Gemini。
-- **あらゆる互換ゲートウェイに対応**：Base URL・パス・ヘッダー・ボディの自由カスタマイズ、複数キーのローテーション、残高照会に対応。朝花 AI・OpenAI・Anthropic・Gemini・DeepSeek・OpenRouter・SiliconFlow・Moonshot・Bailian・Volcengine・Zhipu・xAI の **12種のプリセット**とローカル Ollama を標準内蔵。
+- **あらゆる互換ゲートウェイに対応**：Base URL・パス・ヘッダー・ボディの自由カスタマイズ、複数キーのローテーション、残高照会に対応。Zako AI・OpenAI・Anthropic・Gemini・DeepSeek・OpenRouter・SiliconFlow・Moonshot・Bailian・Volcengine・Zhipu・xAI の **12種のプリセット**とローカル Ollama を標準内蔵。
 - **モデル別推論強度**：6段階スライダー（`Auto` / `Low` / `Medium` / `High` / `XHigh` / `Max`）と GPT 専用 `Persistent` モードを搭載（非対応段階は自動フォールバック）。Claude adaptive thinking、OpenAI `reasoning.effort` / `experimental.persistent`、Gemini `thinkingConfig`、DeepSeek/Qwen/GLM/Kimi の切替を自動変換し、思考ログの折りたたみと暗号化推論・署名の保持を実現。
 - **モデル組み込み機能**：OpenAI / Claude / Gemini ネイティブ Web 検索、Gemini URL コンテキスト、画像生成。
 
@@ -174,17 +230,17 @@ flowchart LR
 
 ## クイックスタート・インストール
 
-1. 下記の手順でソースからビルドし、設定 → プロバイダー → 朝花 AI でご自身の朝花 API キーを入力してください。
-2. OpenAI Base URL: `https://newapi.zhaohua.fun/v1`
+1. **ダウンロード**：**[GitHub Releases](https://github.com/mizaawa/mewhub/releases/latest)** から各プラットフォーム用パッケージを取得します。
+2. **ゲートウェイ接続**：オンボーディング3ページ目に [ZaKoAPI](https://zakoapi.ai/keys) のキーを貼り付けるか、**「設定 → プロバイダー」**から任意のプロバイダーを追加します。
 3. **利用開始**：すぐにチャットを始められるほか、<kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> で**ワークモード**へ切り替えて SSH からリモートエージェントを構築できます。
 
 | プラットフォーム | リリースファイル形式 | 備考 |
 | :--- | :--- | :--- |
-| **Android** | `ZhaoHuaAI-<version>-android-arm64-v8a.apk` | 大多数の端末向け。迷ったら `*-universal.apk`（`.aab` も配布） |
-| **iOS** | `ZhaoHuaAI-<version>-ios-unsigned.ipa` | 未署名。AltStore / SideStore / Sideloadly / TrollStore で署名して導入 |
-| **Windows x64** | `ZhaoHuaAI-<version>-windows-x64.zip` | ポータブル ZIP（展開してそのまま起動） |
-| **Linux x64** | `ZhaoHuaAI-<version>-linux-x64.tar.gz` | `bundle/`・`mewhub` launcher, `install.sh`, `mewhub.desktop`・icon を同梱 |
-| **macOS** | `ZhaoHuaAI-<version>-macos.zip` | 未署名 `ZhaoHuaAI.app`。初回起動は右クリック → **開く**、または `xattr -cr ZhaoHuaAI.app` を実行 |
+| **Android** | `MewHub-<version>-android-arm64-v8a.apk` | 大多数の端末向け。迷ったら `*-universal.apk`（`.aab` も配布） |
+| **iOS** | `MewHub-<version>-ios-unsigned.ipa` | 未署名。AltStore / SideStore / Sideloadly / TrollStore で署名して導入 |
+| **Windows x64** | `MewHub-<version>-windows-x64.zip` | ポータブル ZIP（展開してそのまま起動） |
+| **Linux x64** | `MewHub-<version>-linux-amd64.deb` / `MewHub-<version>-linux-x64.tar.gz` | Debian/Ubuntu 用 `.deb` パッケージ、または `mewhub` ランチャー・`install.sh`・`mewhub.desktop`・アイコン同梱のポータブル版 |
+| **macOS** | `MewHub-<version>-macos.zip` | 未署名 `MewHub.app`。初回起動は右クリック → **開く**、または `xattr -cr MewHub.app` を実行 |
 
 **リモートワークモードサーバー（Linux / macOS）：** アプリ内の **SSH 自動デプロイ** を推奨しますが、サーバー上で直接実行することも可能です：
 
@@ -250,4 +306,4 @@ CI と Release ではビルド番号が別管理のため、チャネルをま�
 
 **[AGPL-3.0](LICENSE)** ライセンスの下で公開されています。
 
-朝花 AI の機能設計は **[RikkaHub](https://github.com/rikkahub/rikkahub)**（AGPL-3.0）に着想を得ており、本リポジトリは独立したクロスプラットフォーム Flutter & Go 実装です。
+MewHub の機能設計は **[RikkaHub](https://github.com/rikkahub/rikkahub)**（AGPL-3.0）に着想を得ており、本リポジトリは独立したクロスプラットフォーム Flutter & Go 実装です。

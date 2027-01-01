@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../core/net.dart';
@@ -9,6 +10,14 @@ const zhaohuaBalanceRoot = 'https://newapi.zhaohua.fun/user/balance';
 const zhaohuaBalanceV1 = 'https://newapi.zhaohua.fun/v1/user/balance';
 const _limit = 32768;
 const _deadline = Duration(seconds: 12);
+
+Future<http.StreamedResponse> Function(http.BaseRequest request, {String? providerId, Duration? timeout})? _sendRaw =
+    Net.sendRaw;
+
+@visibleForTesting
+set debugZhaoHuaBalanceSender(
+  Future<http.StreamedResponse> Function(http.BaseRequest request, {String? providerId, Duration? timeout})? sender,
+) => _sendRaw = sender ?? Net.sendRaw;
 
 typedef BalanceSender = Future<http.StreamedResponse> Function(http.BaseRequest request, CancelToken cancel);
 
@@ -88,7 +97,7 @@ Future<ZhaoHuaBalance> queryZhaoHuaBalance({
     ..followRedirects = false
     ..headers.addAll({'Authorization': 'Bearer $trimmed', 'Accept': 'application/json', 'Cache-Control': 'no-store'});
   Future<http.StreamedResponse> defaultSend(http.BaseRequest req, CancelToken token) =>
-      Net.sendRaw(req, providerId: providerId, timeout: _deadline);
+      _sendRaw!(req, providerId: providerId, timeout: _deadline);
   try {
     return await (() async {
       final response = await (send ?? defaultSend)(request, cancel);

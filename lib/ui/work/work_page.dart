@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/i18n.dart';
+import '../../core/release_update.dart';
 import '../../data/settings.dart';
 import '../../state/settings_store.dart';
 import '../../work/work.dart';
@@ -713,7 +713,17 @@ class _WorkPageState extends State<WorkPage> {
       final activeSession = work.activeSessionController?.session ?? work.activeSession;
       final activeEngine = _resolveActiveEngine(activeNode, activeSession);
       final invocation = parseWorkSlashInput(trimmed, engineId: activeEngine.id);
-      if (invocation.kind == WorkSlashInvocationKind.nativeCommand && invocation.command != null) {
+      // Prompt commands follow the ordinary send path (including attachments,
+      // queueing and offline replay). The daemon expands only the worker input.
+      final command = invocation.command?.id;
+      if (command == WorkSlashCommandId.plan && invocation.args.isEmpty) {
+        _composerKey.currentState?.setText('/plan ');
+        toast(context, t('请在 /plan 后输入任务目标', 'Enter a goal after /plan'));
+        return;
+      }
+      if (invocation.kind == WorkSlashInvocationKind.nativeCommand &&
+          command != WorkSlashCommandId.plan &&
+          command != WorkSlashCommandId.init) {
         await _handleNativeSlashCommand(work, invocation, activeEngine: activeEngine);
         return;
       }
@@ -910,7 +920,6 @@ class _WorkPageState extends State<WorkPage> {
     final node = work.activeNode;
     final controller = work.activeSessionController;
     final engine = activeEngine ?? _resolveActiveEngine(node, controller?.session ?? work.activeSession);
-    final isClaude = engine.id == WorkCodingEngine.claudeCode.id;
     final cmd = invocation.command!;
     final isOnline =
         node != null &&
@@ -944,43 +953,9 @@ class _WorkPageState extends State<WorkPage> {
       case WorkSlashCommandId.review:
         await _openCodeReviewFlow(work, controller, args: invocation.args);
       case WorkSlashCommandId.plan:
-        if (invocation.args.isNotEmpty) {
-          final target = await _ensureActiveController(work);
-          if (target == null) {
-            if (mounted) toast(context, t('请先连接一个远端工作节点', 'Please connect a remote work node first'), error: true);
-            return;
-          }
-          await target.updateApprovalPolicy(WorkApprovalPolicy.plan);
-          await target.sendTurn(
-            'Draft a clear step-by-step implementation plan before making any code edits:\n\n${invocation.args}',
-            approvalPolicy: WorkApprovalPolicy.plan,
-          );
-          _toastControllerError(target);
-        } else {
-          if (controller != null) {
-            await controller.updateApprovalPolicy(WorkApprovalPolicy.plan);
-            final hasErr = controller.lastError?.isNotEmpty ?? false;
-            _toastControllerError(controller);
-            if (!hasErr && mounted) {
-              toast(context, t('已切换为规划 (Plan) 模式', 'Switched to Plan mode'));
-            }
-          } else if (node != null) {
-            await work.saveNode(node.copyWith(defaultApprovalPolicy: WorkApprovalPolicy.plan));
-            if (mounted) toast(context, t('已切换为规划 (Plan) 模式', 'Switched to Plan mode'));
-          }
-        }
       case WorkSlashCommandId.init:
-        final target = await _ensureActiveController(work);
-        if (target == null) {
-          if (mounted) toast(context, t('请先连接一个远端工作节点', 'Please connect a remote work node first'), error: true);
-          return;
-        }
-        await target.sendTurn(
-          isClaude
-              ? 'Inspect this repository and initialize or update a concise CLAUDE.md covering project layout, tech stack, build/test commands, and coding conventions. Keep it direct, practical, and engineering-focused without redundant confirmation gates.'
-              : 'Inspect this repository and initialize or update a concise AGENTS.md covering project layout, architecture, build/test commands, and coding conventions. Keep it direct, practical, and engineering-focused without redundant confirmation gates.',
-        );
-        _toastControllerError(target);
+        // Dispatched as regular prompts by _sendPrompt.
+        return;
       case WorkSlashCommandId.doctor:
         if (node == null) {
           if (mounted) toast(context, t('请先连接一个远端工作节点', 'Please connect a remote work node first'), error: true);
@@ -1414,7 +1389,7 @@ class _WorkPageState extends State<WorkPage> {
   }
 
   String _approvalPolicyLabel(WorkApprovalPolicy policy) => switch (policy) {
-    WorkApprovalPolicy.plan => t('规划', 'Plan'),
+    WorkApprovalPolicy.plan => t('仅规划', 'Plan only'),
     WorkApprovalPolicy.ask => t('审批', 'Ask'),
     WorkApprovalPolicy.sandboxAuto => t('自动', 'Auto'),
     WorkApprovalPolicy.fullBypass => t('完全放行', 'Full Bypass'),
@@ -1774,8 +1749,16 @@ class _WorkPageState extends State<WorkPage> {
                       final cp = checkpoints[index];
                       return ListTile(
                         leading: const Icon(Icons.restore_rounded),
-                        title: Text(cp.summary.isNotEmpty ? cp.summary : cp.checkpointId),
-                        subtitle: Text(cp.gitRef.isNotEmpty ? cp.gitRef : cp.checkpointId),
+                        title: Text(
+                          cp.summary.isNotEmpty ? cp.summary : cp.checkpointId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          cp.gitRef.isNotEmpty ? cp.gitRef : cp.checkpointId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         trailing: FilledButton.tonal(
                           onPressed: () async {
                             Navigator.pop(ctx);
@@ -1875,11 +1858,15 @@ class _WorkPageState extends State<WorkPage> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Text(
-                    t('远端节点', 'Remote Node'),
-                    style: Theme.of(ctx).textTheme.labelMedium?.copyWith(color: Theme.of(ctx).colorScheme.primary),
+                  Expanded(
+                    child: Text(
+                      t('远端节点', 'Remote Node'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(ctx).textTheme.labelMedium?.copyWith(color: Theme.of(ctx).colorScheme.primary),
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Builder(
                     builder: (anchorCtx) => TextButton.icon(
                       style: TextButton.styleFrom(
@@ -2377,6 +2364,18 @@ class _WorkPageState extends State<WorkPage> {
     }
   }
 
+  Future<void> _openLatestReleasePage() async {
+    final uri = Uri.parse(latestReleaseWebUrl);
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) {
+        toast(context, t('无法打开浏览器，请访问 GitHub Releases', 'Could not open browser'), error: true);
+      }
+    } catch (e) {
+      if (mounted) toast(context, '$e', error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final work = context.watch<WorkAppState>();
@@ -2680,9 +2679,7 @@ class _WorkPageState extends State<WorkPage> {
             terminalOutput: controller?.terminalOutput ?? '',
             isRunning: isRunning,
             isOnline: isOnline,
-            topPadding: hasPermanentInspector
-                ? MediaQuery.paddingOf(context).top + 8
-                : MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+            topPadding: MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
           ),
         );
 
@@ -2911,6 +2908,7 @@ class _WorkPageState extends State<WorkPage> {
                   Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => WorkNodeDetailPage(nodeId: activeNode.id))),
                 ),
+                onDownloadClient: () => unawaited(_openLatestReleasePage()),
                 onDismiss: () => work.dismissVersionNotice(activeNode.id, noticeKey),
               ),
             ),
@@ -2923,81 +2921,99 @@ class _WorkPageState extends State<WorkPage> {
                 onReconnect: () => unawaited(work.connectNode(activeNode.id)),
               ),
             ),
-          MewReadableColumn(
-            maxWidth: kReadableWorkMaxWidth,
-            child: MissionPlanPill(
-              steps: planSteps,
-              sessionState: sessionState,
-              startedAt: controller?.activeTurnStartedAt,
-              onStop: isRunning && controller != null ? () => unawaited(_showKillSwitchSheet(work, controller)) : null,
-            ),
-          ),
           Expanded(
-            child: showHydrating
-                ? _HydratingHistoryCard(nodeName: activeNode.name)
-                : blocks.isEmpty && !isRunning
-                ? MewReadableColumn(
-                    maxWidth: kReadableWorkMaxWidth,
-                    alignment: Alignment.center,
-                    child: _WorkEmptySessionStage(
-                      node: activeNode,
-                      workspacePath: isNoProject ? '' : workspacePath,
-                      engineLabel: engineLabel,
-                      engineId: engineId,
-                      onPickStarter: (prompt) => _composerKey.currentState?.setText(prompt),
-                    ),
-                  )
-                : NotificationListener<ScrollNotification>(
-                    onNotification: (notification) {
-                      final scrollingUp =
-                          (notification is UserScrollNotification &&
-                              notification.direction == ScrollDirection.forward) ||
-                          (notification is ScrollUpdateNotification &&
-                              notification.dragDetails != null &&
-                              (notification.scrollDelta ?? 0) < -1.0);
-                      if (scrollingUp) {
-                        _pinCancelledByUserScroll = true;
-                        _followBottom = false;
-                      } else if (notification.metrics.extentAfter <= 48 &&
-                          !(notification is ScrollUpdateNotification &&
-                              notification.dragDetails != null &&
-                              (notification.scrollDelta ?? 0) < 0)) {
-                        _followBottom = true;
-                      }
-                      return false;
-                    },
-                    child: CustomScrollView(
-                      key: ValueKey('work-timeline-${controller?.session.id ?? 'none'}'),
-                      controller: _timelineScroll,
-                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      slivers: [
-                        const SliverPadding(padding: EdgeInsets.only(top: 6)),
-                        ..._buildTimelineSlivers(
-                          context: context,
-                          work: work,
-                          controller: controller,
-                          activeNode: activeNode,
-                          effectiveWid: effectiveWid,
-                          isGitWorkspace: isGitWorkspace,
-                          blocks: blocks,
-                          hasPermanentInspector: hasPermanentInspector,
-                        ),
-                        if (isRunning)
-                          SliverToBoxAdapter(
-                            child: _wrapReadableSliverChild(
-                              WorkLiveStatusIndicator(
-                                key: const ValueKey('work-live-status-indicator'),
-                                sessionState: sessionState,
-                                entries: entries,
-                                agents: controller?.agents ?? const <WorkAgentInfo>[],
-                                startedAt: controller?.activeTurnStartedAt,
+            child: () {
+              final showFloatingStatusPill = sessionState.isActive || sessionState == WorkSessionState.error;
+              final timelineContent = showHydrating
+                  ? _HydratingHistoryCard(nodeName: activeNode.name)
+                  : blocks.isEmpty && !isRunning
+                  ? MewReadableColumn(
+                      maxWidth: kReadableWorkMaxWidth,
+                      alignment: Alignment.center,
+                      child: _WorkEmptySessionStage(
+                        node: activeNode,
+                        workspacePath: isNoProject ? '' : workspacePath,
+                        engineLabel: engineLabel,
+                        engineId: engineId,
+                        onPickStarter: (prompt) => _composerKey.currentState?.setText(prompt),
+                      ),
+                    )
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: (notification) {
+                        final scrollingUp =
+                            (notification is UserScrollNotification &&
+                                notification.direction == ScrollDirection.forward) ||
+                            (notification is ScrollUpdateNotification &&
+                                notification.dragDetails != null &&
+                                (notification.scrollDelta ?? 0) < -1.0);
+                        if (scrollingUp) {
+                          _pinCancelledByUserScroll = true;
+                          _followBottom = false;
+                        } else if (notification.metrics.extentAfter <= 48 &&
+                            !(notification is ScrollUpdateNotification &&
+                                notification.dragDetails != null &&
+                                (notification.scrollDelta ?? 0) < 0)) {
+                          _followBottom = true;
+                        }
+                        return false;
+                      },
+                      child: CustomScrollView(
+                        key: ValueKey('work-timeline-${controller?.session.id ?? 'none'}'),
+                        controller: _timelineScroll,
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        slivers: [
+                          SliverPadding(padding: EdgeInsets.only(top: showFloatingStatusPill ? 44 : 6)),
+                          ..._buildTimelineSlivers(
+                            context: context,
+                            work: work,
+                            controller: controller,
+                            activeNode: activeNode,
+                            effectiveWid: effectiveWid,
+                            isGitWorkspace: isGitWorkspace,
+                            blocks: blocks,
+                            hasPermanentInspector: hasPermanentInspector,
+                          ),
+                          if (isRunning)
+                            SliverToBoxAdapter(
+                              child: _wrapReadableSliverChild(
+                                WorkLiveStatusIndicator(
+                                  key: const ValueKey('work-live-status-indicator'),
+                                  sessionState: sessionState,
+                                  entries: entries,
+                                  agents: controller?.agents ?? const <WorkAgentInfo>[],
+                                  startedAt: controller?.activeTurnStartedAt,
+                                ),
                               ),
                             ),
-                          ),
-                        const SliverPadding(padding: EdgeInsets.only(bottom: 14)),
-                      ],
+                          const SliverPadding(padding: EdgeInsets.only(bottom: 14)),
+                        ],
+                      ),
+                    );
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  timelineContent,
+                  if (showFloatingStatusPill)
+                    Positioned(
+                      top: 6,
+                      left: 12,
+                      right: 12,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: 1.0,
+                        child: MissionPlanPill(
+                          steps: planSteps,
+                          sessionState: sessionState,
+                          startedAt: controller?.activeTurnStartedAt,
+                          onStop: isRunning && controller != null
+                              ? () => unawaited(_showKillSwitchSheet(work, controller))
+                              : null,
+                        ),
+                      ),
                     ),
-                  ),
+                ],
+              );
+            }(),
           ),
           if (pendingApprovals.isNotEmpty && controller != null)
             MewReadableColumn(
@@ -3293,6 +3309,7 @@ class _WorkPageState extends State<WorkPage> {
       required IconData icon,
       required bool isRunning,
       required bool isError,
+      int errorCount = 0,
       required Color accentColor,
       required Color surfaceColor,
       required Color borderColor,
@@ -3307,6 +3324,7 @@ class _WorkPageState extends State<WorkPage> {
             icon: icon,
             isRunning: isRunning,
             isError: isError,
+            errorCount: errorCount,
             accentColor: accentColor,
             surfaceColor: surfaceColor,
             glassColor: mew.glassSurface.withValues(alpha: dark ? 0.90 : 0.94),
@@ -3328,24 +3346,21 @@ class _WorkPageState extends State<WorkPage> {
     switch (block) {
       case _AgentGroupTimelineBlock(:final groupId, :final agents):
         final anyRunning = agents.any((a) => a.isActive);
-        final anyError = agents.any((a) {
+        final failedCount = agents.where((a) {
           final st = a.status.trim().toLowerCase();
           return st == 'failed' || st == 'error';
-        });
+        }).length;
         return buildSticky(
           summary: workAgentGroupSummary(agents),
           icon: Icons.hub_outlined,
           isRunning: anyRunning,
-          isError: anyError,
-          accentColor: anyError ? scheme.error : (anyRunning ? scheme.primary : scheme.onSurfaceVariant),
-          surfaceColor: anyError
-              ? scheme.error.withValues(alpha: dark ? 0.11 : 0.06)
-              : anyRunning
+          isError: false,
+          errorCount: failedCount,
+          accentColor: anyRunning ? scheme.primary : scheme.onSurfaceVariant,
+          surfaceColor: anyRunning
               ? scheme.primary.withValues(alpha: dark ? 0.11 : 0.06)
               : mew.cardSurface.withValues(alpha: dark ? 0.78 : 0.88),
-          borderColor: anyError
-              ? scheme.error.withValues(alpha: dark ? 0.36 : 0.28)
-              : anyRunning
+          borderColor: anyRunning
               ? scheme.primary.withValues(alpha: dark ? 0.34 : 0.24)
               : mew.cardBorder.withValues(alpha: dark ? 0.82 : 0.90),
           expandedBody: WorkAgentGroupCard(
@@ -3359,23 +3374,20 @@ class _WorkPageState extends State<WorkPage> {
         );
       case _ActivityGroupTimelineBlock(:final groupId, :final entries):
         final anyRunning = entries.any(workActivityEntryIsRunning);
-        final anyError = entries.any(workActivityEntryIsError);
+        final errorCount = workActivityErrorCount(entries);
         return buildSticky(
           summary: workActivityGroupSummary(entries),
           icon: Icons.handyman_outlined,
           isRunning: anyRunning,
-          isError: anyError,
-          accentColor: anyError ? scheme.error : (anyRunning ? scheme.primary : scheme.onSurfaceVariant),
-          surfaceColor: anyError
-              ? scheme.error.withValues(alpha: dark ? 0.12 : 0.065)
-              : (anyRunning
-                    ? scheme.primary.withValues(alpha: dark ? 0.11 : 0.06)
-                    : mew.cardSurface.withValues(alpha: dark ? 0.78 : 0.88)),
-          borderColor: anyError
-              ? scheme.error.withValues(alpha: 0.36)
-              : (anyRunning
-                    ? scheme.primary.withValues(alpha: dark ? 0.34 : 0.24)
-                    : mew.cardBorder.withValues(alpha: dark ? 0.82 : 0.90)),
+          isError: false,
+          errorCount: errorCount,
+          accentColor: anyRunning ? scheme.primary : scheme.onSurfaceVariant,
+          surfaceColor: anyRunning
+              ? scheme.primary.withValues(alpha: dark ? 0.11 : 0.06)
+              : mew.cardSurface.withValues(alpha: dark ? 0.78 : 0.88),
+          borderColor: anyRunning
+              ? scheme.primary.withValues(alpha: dark ? 0.34 : 0.24)
+              : mew.cardBorder.withValues(alpha: dark ? 0.82 : 0.90),
           expandedBody: WorkActivityGroupCard(
             entries: entries,
             groupId: groupId,
@@ -3577,22 +3589,41 @@ class _WorkPageState extends State<WorkPage> {
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
             child: SegmentedButton<int>(
               key: const ValueKey('work-inspector-tabs'),
+              showSelectedIcon: false,
               style: ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
               segments: [
                 ButtonSegment(
                   value: 0,
                   icon: const Icon(Icons.difference_outlined, size: 15),
-                  label: Text(diffs.isEmpty ? 'Diff' : 'Diff (${diffs.length})', style: const TextStyle(fontSize: 12)),
+                  label: Text(
+                    diffs.isEmpty ? 'Diff' : 'Diff (${diffs.length})',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
                 ButtonSegment(
                   value: 1,
                   icon: const Icon(Icons.account_tree_outlined, size: 15),
-                  label: Text(t('文件', 'Files'), style: const TextStyle(fontSize: 12)),
+                  label: Text(
+                    t('文件', 'Files'),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
                 ButtonSegment(
                   value: 2,
                   icon: const Icon(Icons.terminal_rounded, size: 15),
-                  label: Text(t('终端', 'Terminal'), style: const TextStyle(fontSize: 12)),
+                  label: Text(
+                    t('终端', 'Terminal'),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
               ],
               selected: {_inspectorTab},
@@ -3675,16 +3706,21 @@ class _WorkPageState extends State<WorkPage> {
           padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
           child: Row(
             children: [
-              Text(
-                t('远端终端流', 'Remote Terminal Log'),
-                style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+              Expanded(
+                child: Text(
+                  t('远端终端流', 'Remote Terminal Log'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
-              const Spacer(),
-              if (controller != null && isOnline && isCodex)
+              if (controller != null && isOnline && isCodex) ...[
+                const SizedBox(width: 6),
                 TextButton.icon(
                   key: const ValueKey('work-terminal-ps-btn'),
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                   onPressed: () => unawaited(
@@ -3693,9 +3729,11 @@ class _WorkPageState extends State<WorkPage> {
                   icon: const Icon(Icons.developer_board_rounded, size: 15),
                   label: Text(t('后台终端', 'Processes'), style: const TextStyle(fontSize: 12)),
                 ),
+              ],
               if (terminalOutput.isNotEmpty)
                 IconButton(
                   tooltip: t('复制终端输出', 'Copy terminal output'),
+                  style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   visualDensity: VisualDensity.compact,
                   iconSize: 17,
                   onPressed: () => unawaited(copyText(context, terminalOutput)),
@@ -3832,7 +3870,7 @@ class _WorkTelemetryBar extends StatelessWidget {
   List<MewDropdownOption<WorkApprovalPolicy>> _policyOptions(ColorScheme scheme, MewThemeColors mew) => [
     MewDropdownOption(
       value: WorkApprovalPolicy.plan,
-      label: t('规划', 'Plan'),
+      label: t('仅规划', 'Plan only'),
       subtitle: t('仅分析与生成计划，不改动文件', 'Plan only without editing files'),
       icon: Icons.architecture_rounded,
       accentColor: scheme.tertiary,
@@ -3870,6 +3908,7 @@ class _WorkTelemetryBar extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final isUltra = executionTier == WorkExecutionTier.ultra;
     const ultraAccent = Color(0xFFB35F2C);
+    const pillMinHeight = 30.0;
     final policyTint = switch (approvalPolicy) {
       WorkApprovalPolicy.plan => scheme.tertiary,
       WorkApprovalPolicy.ask => scheme.primary,
@@ -3881,25 +3920,29 @@ class _WorkTelemetryBar extends StatelessWidget {
         : (activeAgentCount > 0 ? t('智能体 ($activeAgentCount)', 'Agents ($activeAgentCount)') : t('智能体', 'Agents'));
     final showPulse = activeAgentCount > 0 || (isRunning && isUltra);
 
-    return SizedBox(
+    return ConstrainedBox(
       key: const ValueKey('work-telemetry-bar'),
-      height: 38,
+      constraints: const BoxConstraints(minHeight: 38),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+        padding: const EdgeInsets.fromLTRB(12, 1, 12, 7),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             // 1. Approval Policy Pill
-            MewDropdownButton<WorkApprovalPolicy>(
-              key: const ValueKey('work-policy-pill'),
-              value: approvalPolicy,
-              options: _policyOptions(scheme, mew),
-              compact: true,
-              tint: policyTint,
-              title: t('审批策略', 'Approval policy'),
-              maxPopoverWidth: 268,
-              onChanged: (policy) => unawaited(_handlePolicySelected(context, policy)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: pillMinHeight),
+              child: MewDropdownButton<WorkApprovalPolicy>(
+                key: const ValueKey('work-policy-pill'),
+                value: approvalPolicy,
+                options: _policyOptions(scheme, mew),
+                compact: true,
+                tint: policyTint,
+                title: t('审批策略', 'Approval policy'),
+                maxPopoverWidth: 268,
+                onChanged: (policy) => unawaited(_handlePolicySelected(context, policy)),
+              ),
             ),
             const SizedBox(width: 6),
             // 2. Subagents Count Pill
@@ -3912,27 +3955,30 @@ class _WorkTelemetryBar extends StatelessWidget {
               child: InkWell(
                 key: const ValueKey('work-agents-pill'),
                 onTap: onOpenAgents,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (showPulse) ...[
-                        _PulsingDot(color: isUltra ? ultraAccent : mew.success),
-                        const SizedBox(width: 5),
-                      ] else ...[
-                        Icon(Icons.hub_outlined, size: 13.5, color: isUltra ? ultraAccent : scheme.onSurfaceVariant),
-                        const SizedBox(width: 4),
-                      ],
-                      Text(
-                        agentLabel,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: isUltra ? (dark ? const Color(0xFFF0AD7A) : ultraAccent) : scheme.onSurface,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: pillMinHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (showPulse) ...[
+                          _PulsingDot(color: isUltra ? ultraAccent : mew.success),
+                          const SizedBox(width: 5),
+                        ] else ...[
+                          Icon(Icons.hub_outlined, size: 13.5, color: isUltra ? ultraAccent : scheme.onSurfaceVariant),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          agentLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: isUltra ? (dark ? const Color(0xFFF0AD7A) : ultraAccent) : scheme.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -3946,22 +3992,25 @@ class _WorkTelemetryBar extends StatelessWidget {
               child: InkWell(
                 key: const ValueKey('work-skills-pill'),
                 onTap: onOpenSkills,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.auto_fix_high_rounded, size: 13.5, color: scheme.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        t('技能 ($skillCount)', 'Skills ($skillCount)'),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: scheme.onSurface,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: pillMinHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.auto_fix_high_rounded, size: 13.5, color: scheme.primary),
+                        const SizedBox(width: 4),
+                        Text(
+                          t('技能 ($skillCount)', 'Skills ($skillCount)'),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -3984,40 +4033,43 @@ class _WorkTelemetryBar extends StatelessWidget {
               child: InkWell(
                 key: const ValueKey('work-diff-stats-pill'),
                 onTap: onOpenDiff,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.difference_outlined, size: 13.5, color: scheme.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        t('$filesChanged 文件', '$filesChanged files'),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: scheme.onSurface,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: pillMinHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.difference_outlined, size: 13.5, color: scheme.primary),
+                        const SizedBox(width: 4),
+                        Text(
+                          t('$filesChanged 文件', '$filesChanged files'),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        '+$additions',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: mew.success,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                        const SizedBox(width: 5),
+                        Text(
+                          '+$additions',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: mew.success,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '-$deletions',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.error,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                        const SizedBox(width: 3),
+                        Text(
+                          '-$deletions',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.error,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -4032,21 +4084,24 @@ class _WorkTelemetryBar extends StatelessWidget {
                 child: InkWell(
                   key: const ValueKey('work-files-pill'),
                   onTap: onOpenFiles,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.folder_outlined, size: 13.5, color: scheme.primary),
-                        const SizedBox(width: 4),
-                        Text(
-                          t('文件', 'Files'),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurface,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: pillMinHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.folder_outlined, size: 13.5, color: scheme.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            t('文件', 'Files'),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurface,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -4062,19 +4117,22 @@ class _WorkTelemetryBar extends StatelessWidget {
                 child: InkWell(
                   key: const ValueKey('work-git-pill'),
                   onTap: onOpenGit,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '⎇ ${gitBranch.isNotEmpty ? gitBranch : 'main'} · ${t('提交/PR', 'Commit/PR')}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurface,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: pillMinHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '⎇ ${gitBranch.isNotEmpty ? gitBranch : 'main'} · ${t('提交/PR', 'Commit/PR')}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurface,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -4304,12 +4362,14 @@ class _VersionMismatchBanner extends StatelessWidget {
     required this.assessment,
     required this.onUpgrade,
     required this.onOpenSettings,
+    required this.onDownloadClient,
     required this.onDismiss,
   });
 
   final WorkVersionAssessment assessment;
   final VoidCallback onUpgrade;
   final VoidCallback onOpenSettings;
+  final VoidCallback onDownloadClient;
   final VoidCallback onDismiss;
 
   @override
@@ -4375,7 +4435,14 @@ class _VersionMismatchBanner extends StatelessWidget {
                           color: accent,
                           onTap: onOpenSettings,
                         ),
-                      ],
+                      ] else
+                        _BannerActionButton(
+                          key: const ValueKey('work-version-download-btn'),
+                          label: t('前往下载', 'Download'),
+                          color: accent,
+                          filled: true,
+                          onTap: onDownloadClient,
+                        ),
                     ],
                   ),
                 ],
@@ -4547,10 +4614,17 @@ class _WorkEmptySessionStage extends StatelessWidget {
             children: [
               IconBadge(Icons.terminal_rounded, size: 62, iconSize: 28, color: scheme.primary),
               const SizedBox(height: 14),
-              Text(node.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                node.name,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 4),
               Text(
                 workspacePath.isEmpty ? node.endpointLabel : workspacePath,
+                textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
@@ -4832,6 +4906,7 @@ class _StickyCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.icon,
     required this.isRunning,
     required this.isError,
+    this.errorCount = 0,
     required this.accentColor,
     required this.surfaceColor,
     required this.glassColor,
@@ -4847,6 +4922,7 @@ class _StickyCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
   final IconData icon;
   final bool isRunning;
   final bool isError;
+  final int errorCount;
   final Color accentColor;
   final Color surfaceColor;
   final Color glassColor;
@@ -4868,96 +4944,107 @@ class _StickyCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     final pinned = overlapsContent || shrinkOffset > 0;
     final theme = Theme.of(context);
-    final skipBlur = MewDesktop.isDesktop || MewMotion.reduceMotion(context);
-    final barRadius = pinned ? BorderRadius.circular(14) : const BorderRadius.vertical(top: Radius.circular(16));
+    const barRadius = BorderRadius.vertical(top: Radius.circular(16));
+    final baseCanvas = theme.scaffoldBackgroundColor;
+    final fill = Color.alphaBlend(pinned ? glassColor : surfaceColor, baseCanvas);
 
-    Widget bar = Container(
-      height: _height,
-      padding: const EdgeInsets.fromLTRB(11, 0, 8, 0),
-      decoration: BoxDecoration(
-        color: pinned ? (skipBlur ? glassColor.withValues(alpha: isDark ? 0.94 : 0.96) : glassColor) : surfaceColor,
-        borderRadius: barRadius,
-        border: pinned ? Border.all(color: borderColor.withValues(alpha: isDark ? 0.95 : 1.0), width: 0.85) : null,
-        boxShadow: pinned ? MewShadows.soft(context) : null,
-      ),
-      child: Row(
-        children: [
-          if (isRunning)
-            RepaintBoundary(
-              child: SizedBox(
-                width: 13,
-                height: 13,
-                child: CircularProgressIndicator(strokeWidth: 1.8, color: primaryColor),
-              ),
-            )
-          else
-            Icon(icon, size: 15, color: isError ? accentColor : accentColor.withValues(alpha: 0.9)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              summary,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontSize: 12.2,
-                fontWeight: FontWeight.w600,
-                color: isError ? accentColor : onSurfaceColor.withValues(alpha: 0.92),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            key: ValueKey('sticky-collapse-$blockId'),
-            color: primaryColor.withValues(alpha: isDark ? 0.22 : 0.12),
-            shape: StadiumBorder(
-              side: BorderSide(color: primaryColor.withValues(alpha: isDark ? 0.42 : 0.26), width: 0.75),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onCollapse,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(9, 4, 7, 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      t('收起', 'Collapse'),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: primaryColor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11.2,
+    Widget bar = ClipRRect(
+      key: ValueKey('sticky-header-$blockId'),
+      borderRadius: barRadius,
+      child: Container(
+        height: _height,
+        padding: const EdgeInsets.fromLTRB(11, 0, 8, 0),
+        color: fill,
+        child: Row(
+          children: [
+            if (isRunning)
+              RepaintBoundary(
+                child: SizedBox(
+                  width: 13,
+                  height: 13,
+                  child: CircularProgressIndicator(strokeWidth: 1.8, color: primaryColor),
+                ),
+              )
+            else
+              Icon(icon, size: 15, color: isError ? accentColor : accentColor.withValues(alpha: 0.9)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      summary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w600,
+                        color: isError ? accentColor : onSurfaceColor.withValues(alpha: 0.92),
                       ),
                     ),
-                    const SizedBox(width: 2),
-                    Icon(Icons.keyboard_arrow_up_rounded, size: 15, color: primaryColor),
+                  ),
+                  if (errorCount > 0) ...[
+                    const SizedBox(width: 6),
+                    MewPillBadge(
+                      key: ValueKey('sticky-error-badge-$blockId'),
+                      label: t('$errorCount 个错误', '$errorCount error${errorCount == 1 ? '' : 's'}'),
+                      color: theme.colorScheme.error,
+                      compact: true,
+                    ),
                   ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Material(
+              key: ValueKey('sticky-collapse-$blockId'),
+              color: primaryColor.withValues(alpha: isDark ? 0.22 : 0.12),
+              shape: StadiumBorder(
+                side: BorderSide(color: primaryColor.withValues(alpha: isDark ? 0.42 : 0.26), width: 0.75),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onCollapse,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(9, 4, 7, 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        t('收起', 'Collapse'),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: primaryColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11.2,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.keyboard_arrow_up_rounded, size: 15, color: primaryColor),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 
-    if (!pinned) {
-      bar = CustomPaint(
-        foregroundPainter: _UnpinnedStickyHeaderBorderPainter(
-          outerColor: borderColor,
-          bottomColor: borderColor.withValues(alpha: isDark ? 0.42 : 0.36),
-          radius: 16.0,
-        ),
-        child: bar,
-      );
-    } else if (!skipBlur) {
-      bar = ClipRRect(
-        borderRadius: barRadius,
-        child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12), child: bar),
-      );
-    }
+    bar = CustomPaint(
+      foregroundPainter: _UnpinnedStickyHeaderBorderPainter(
+        outerColor: borderColor,
+        bottomColor: borderColor.withValues(alpha: isDark ? 0.50 : 0.40),
+        radius: 16.0,
+      ),
+      child: bar,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: MewReadableColumn(maxWidth: kReadableWorkMaxWidth, child: bar),
+      child: MewReadableColumn(
+        maxWidth: kReadableWorkMaxWidth,
+        child: ColoredBox(color: baseCanvas, child: bar),
+      ),
     );
   }
 
@@ -4968,6 +5055,7 @@ class _StickyCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.icon != icon ||
       oldDelegate.isRunning != isRunning ||
       oldDelegate.isError != isError ||
+      oldDelegate.errorCount != errorCount ||
       oldDelegate.accentColor != accentColor ||
       oldDelegate.surfaceColor != surfaceColor ||
       oldDelegate.glassColor != glassColor ||
@@ -4989,13 +5077,14 @@ class _UnpinnedStickyHeaderBorderPainter extends CustomPainter {
     const outerStroke = 0.75;
     const bottomStroke = 0.6;
     final half = outerStroke / 2;
-    final r = radius.clamp(0.0, size.width / 2);
+    final r = radius.clamp(0.0, math.min(size.width / 2, size.height)).toDouble();
+    final arcR = math.max(0.0, r - half);
     final outerPath = Path()
       ..moveTo(half, size.height)
       ..lineTo(half, r)
-      ..arcToPoint(Offset(r, half), radius: Radius.circular(r))
+      ..arcToPoint(Offset(r, half), radius: Radius.circular(arcR))
       ..lineTo(size.width - r, half)
-      ..arcToPoint(Offset(size.width - half, r), radius: Radius.circular(r))
+      ..arcToPoint(Offset(size.width - half, r), radius: Radius.circular(arcR))
       ..lineTo(size.width - half, size.height);
     final outerPaint = Paint()
       ..color = outerColor

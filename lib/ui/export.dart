@@ -18,7 +18,7 @@ class ConversationExport {
   }
 
   static String markdown(Conversation c, {bool includeReasoning = false}) {
-    final b = StringBuffer('# ${c.title.isEmpty ? 'ZhaoHua AI chat' : c.title}\n\n');
+    final b = StringBuffer('# ${c.title.isEmpty ? 'MewHub chat' : c.title}\n\n');
     b.writeln('> ${formatDateTime(c.createdAt)}\n');
     for (final m in c.currentMessages) {
       final who = switch (m.role) {

@@ -511,7 +511,13 @@ void main() {
       await tester.pumpWidget(wrap(const WorkNodeDetailPage(nodeId: 'n-unchecked'), work));
       await _pumpFrames(tester);
 
-      final scrollable = find.byType(Scrollable).first;
+      final opsNav1 = find.byKey(const ValueKey('node-settings-nav-server-ops'));
+      await tester.scrollUntilVisible(opsNav1, 250, scrollable: find.byType(Scrollable).first);
+      await _pumpFrames(tester);
+      await tester.tap(opsNav1);
+      await _pumpFrames(tester);
+
+      final scrollable = find.byType(Scrollable).last;
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('node-detail-version-mismatch-banner')),
         250,
@@ -571,7 +577,13 @@ void main() {
       await tester.pumpWidget(wrap(const WorkNodeDetailPage(nodeId: 'n-claude-latest'), work));
       await _pumpFrames(tester);
 
-      final scrollable = find.byType(Scrollable).first;
+      final opsNav2 = find.byKey(const ValueKey('node-settings-nav-server-ops'));
+      await tester.scrollUntilVisible(opsNav2, 250, scrollable: find.byType(Scrollable).first);
+      await _pumpFrames(tester);
+      await tester.tap(opsNav2);
+      await _pumpFrames(tester);
+
+      final scrollable = find.byType(Scrollable).last;
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('node-detail-version-mismatch-banner')),
         250,
@@ -627,7 +639,13 @@ void main() {
       await tester.pumpWidget(wrap(const WorkNodeDetailPage(nodeId: 'n-update'), work));
       await _pumpFrames(tester);
 
-      final scrollable = find.byType(Scrollable).first;
+      final opsNav3 = find.byKey(const ValueKey('node-settings-nav-server-ops'));
+      await tester.scrollUntilVisible(opsNav3, 250, scrollable: find.byType(Scrollable).first);
+      await _pumpFrames(tester);
+      await tester.tap(opsNav3);
+      await _pumpFrames(tester);
+
+      final scrollable = find.byType(Scrollable).last;
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('node-detail-remote-upgrade-btn')),
         250,
@@ -1144,7 +1162,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
+      final sentPolicies = <String>[];
       final sentPrompts = <String, List<String>>{'n-codex': [], 'n-claude': []};
+      final createdSessions = <String, List<Map<String, dynamic>>>{'n-codex': [], 'n-claude': []};
       final sockets = <WebSocket>[];
       final servers = <HttpServer>[];
 
@@ -1164,6 +1184,7 @@ void main() {
                 final params = (frame['params'] as Map<String, dynamic>?) ?? const {};
                 final prompt = (params['prompt'] as String?) ?? (params['input'] as String?) ?? '';
                 sentPrompts[nodeId]!.add(prompt);
+                sentPolicies.add(params['approval_policy'] as String);
               }
               if (id != null && ws.closeCode == null && ws.readyState == WebSocket.open) {
                 try {
@@ -1195,17 +1216,19 @@ void main() {
                 }),
               );
             case 'POST /api/v1/sessions':
-              req.response.write(
-                jsonEncode({
-                  'session_id': 'sess-$nodeId',
-                  'node_id': nodeId,
-                  'workspace_id': body['workspace_id'] ?? '',
-                  'title': body['title'] ?? '',
-                  'engine_id': body['engine_id'] ?? engineId,
-                }),
-              );
+              final session = <String, dynamic>{
+                'session_id': 'sess-$nodeId',
+                'node_id': nodeId,
+                'workspace_id': body['workspace_id'] ?? '',
+                'title': body['title'] ?? '',
+                'engine_id': body['engine_id'] ?? engineId,
+              };
+              createdSessions[nodeId]!
+                ..removeWhere((s) => s['session_id'] == session['session_id'])
+                ..add(session);
+              req.response.write(jsonEncode(session));
             case 'GET /api/v1/sessions':
-              req.response.write(jsonEncode({'sessions': const []}));
+              req.response.write(jsonEncode({'sessions': createdSessions[nodeId]!}));
             case 'GET /api/v1/workspaces':
               req.response.write(jsonEncode({'workspaces': const []}));
             default:
@@ -1271,6 +1294,7 @@ void main() {
           work.selectNode('n-codex');
           await work.connectNode('n-codex');
           await work.createSession(nodeId: 'n-codex', workspacePath: 'ws-1', title: 'Codex Session');
+          await Future<void>.delayed(const Duration(milliseconds: 80));
         });
         addTearDown(() async {
           work.dispose();
@@ -1300,18 +1324,35 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('work-composer-slash')));
         await _pumpFrames(tester);
 
-        // /init sends AGENTS.md on Codex CLI
+        // Keep the original /init in the event ledger. The worker selects the project file.
         await tester.enterText(find.byKey(const ValueKey('work-composer-input')), '/init');
         await _pumpFrames(tester, 4);
         await tester.tap(find.byKey(const ValueKey('work-composer-send')));
         await _pumpUntil(tester, () => sentPrompts['n-codex']!.isNotEmpty);
-        expect(sentPrompts['n-codex']!.single, contains('AGENTS.md'));
+        expect(sentPrompts['n-codex']!.single, '/init');
+        final priorPolicy = work.activeSessionController!.session.approvalPolicy;
+        final input = find.byKey(const ValueKey('work-composer-input'));
+        await tester.enterText(input, '/plan');
+        await _pumpFrames(tester, 2);
+        await tester.tap(find.byKey(const ValueKey('work-composer-send')));
+        await _pumpFrames(tester, 4);
+        expect(tester.widget<TextField>(input).controller!.text, '/plan ');
+        expect(sentPrompts['n-codex'], ['/init']);
+        expect(work.activeSessionController!.session.approvalPolicy, priorPolicy);
+        await tester.enterText(input, '/plan update the UI');
+        await _pumpFrames(tester, 2);
+        await tester.tap(find.byKey(const ValueKey('work-composer-send')));
+        await _pumpUntil(tester, () => sentPrompts['n-codex']!.length == 2);
+        expect(sentPrompts['n-codex']!.last, '/plan update the UI');
+        expect(sentPolicies.last, priorPolicy.wire);
+        expect(work.activeSessionController!.session.approvalPolicy, priorPolicy);
 
         // Switch active node to Claude Code, connect it, and start fresh empty session
         await tester.runAsync(() async {
           work.selectNode('n-claude');
           await work.connectNode('n-claude');
           await work.createSession(nodeId: 'n-claude', workspacePath: 'ws-2', title: 'Claude Session');
+          await Future<void>.delayed(const Duration(milliseconds: 80));
         });
         await _pumpFrames(tester, 12);
 
@@ -1335,12 +1376,12 @@ void main() {
         await _pumpFrames(tester, 4);
         expect(find.byKey(const ValueKey('work-slash-codex-only-hint')), findsOneWidget);
 
-        // /init sends CLAUDE.md on Claude Code
+        // Claude Code gets the same raw command.
         await tester.enterText(find.byKey(const ValueKey('work-composer-input')), '/init');
         await _pumpFrames(tester, 2);
         await tester.tap(find.byKey(const ValueKey('work-composer-send')));
         await _pumpUntil(tester, () => sentPrompts['n-claude']!.isNotEmpty);
-        expect(sentPrompts['n-claude']!.single, contains('CLAUDE.md'));
+        expect(sentPrompts['n-claude']!.single, '/init');
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
         await _pumpFrames(tester, 4);
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -1550,10 +1591,15 @@ void main() {
 
       await tester.pumpWidget(wrap(const WorkNodeDetailPage(nodeId: 'n-rl'), work));
       await _pumpFrames(tester);
+      final opsNav = find.byKey(const ValueKey('node-settings-nav-server-ops'));
+      await tester.scrollUntilVisible(opsNav, 250, scrollable: find.byType(Scrollable).first);
+      await _pumpFrames(tester);
+      await tester.tap(opsNav);
+      await _pumpFrames(tester);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('node-detail-check-update-btn')),
         250,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byType(Scrollable).last,
       );
       await _pumpFrames(tester);
 

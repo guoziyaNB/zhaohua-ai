@@ -68,8 +68,10 @@ void main() {
       ),
     );
     final image = tester.widget<Image>(find.byType(Image));
-    expect(image.image, isA<NetworkImage>());
-    expect((image.image as NetworkImage).url, 'https://newapi.zhaohua.fun/avatars/user1.png');
+    final imageProvider = image.image;
+    final provider = imageProvider is ResizeImage ? imageProvider.imageProvider : imageProvider;
+    expect(provider, isA<NetworkImage>());
+    expect((provider as NetworkImage).url, 'https://newapi.zhaohua.fun/avatars/user1.png');
     expect(image.errorBuilder, isNotNull);
 
     await tester.pumpWidget(

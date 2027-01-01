@@ -183,7 +183,7 @@ class _BookmarkCard extends StatelessWidget {
     final title = entry.conversationTitle.trim().isEmpty ? t('对话', 'Chat') : entry.conversationTitle.trim();
     final roleLabel = isUser
         ? t('我', 'You')
-        : (entry.message.modelName?.trim().isNotEmpty == true ? entry.message.modelName!.trim() : 'ZhaoHuaBot');
+        : (entry.message.modelName?.trim().isNotEmpty == true ? entry.message.modelName!.trim() : 'MewBot');
     final preview = entry.message.text.trim().isEmpty
         ? t('[非文本消息]', '[Attachment message]')
         : entry.message.text.trim();
@@ -205,35 +205,29 @@ class _BookmarkCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: isUser ? scheme.secondaryContainer : mew.accentSoft,
-                        borderRadius: MewRadius.rPill,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isUser ? Icons.person_outline_rounded : Icons.auto_awesome_rounded,
-                            size: 13,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isUser ? scheme.secondaryContainer : mew.accentSoft,
+                      borderRadius: MewRadius.rPill,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isUser ? Icons.person_outline_rounded : Icons.auto_awesome_rounded,
+                          size: 13,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          roleLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
                             color: scheme.primary,
+                            fontWeight: FontWeight.w700,
                           ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              roleLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),

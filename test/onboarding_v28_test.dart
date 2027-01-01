@@ -95,7 +95,7 @@ void main() {
           await _pumpOnboarding(tester, store: store, theme: entry.$2, size: size);
 
           // Page 0: Brand emblem & identity.
-          expect(find.text('朝花 AI'), findsOneWidget);
+          expect(find.text('MewHub'), findsOneWidget);
           expect(find.byKey(const ValueKey('onboarding-skip-btn')), findsNothing);
           expect(find.text('跳过'), findsNothing);
           expect(find.text('Skip'), findsNothing);
@@ -126,7 +126,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('朝花 AI'), findsOneWidget);
           expect(find.textContaining(zhaohuaBaseUrl), findsWidgets);
-          expect(find.byKey(const ValueKey('onboarding-zhaohua-site-btn')), findsOneWidget);
+          expect(find.byKey(const ValueKey('onboarding-zako-site-btn')), findsOneWidget);
           expect(find.byKey(const ValueKey('onboarding-skip-btn')), findsOneWidget);
           expect(find.text('跳过'), findsOneWidget);
           _expectNoVerticalScroll();
@@ -191,11 +191,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
     await tester.pumpAndSettle();
-    expect(find.text('ZhaoHua AI'), findsOneWidget);
+    expect(find.text('朝花 AI'), findsOneWidget);
     expect(find.textContaining(zhaohuaBaseUrl), findsWidgets);
     expect(find.byKey(const ValueKey('onboarding-skip-btn')), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
-    expect(tester.widget<TextButton>(find.byKey(const ValueKey('onboarding-zhaohua-site-btn'))).onPressed, isNotNull);
+    expect(tester.widget<TextButton>(find.byKey(const ValueKey('onboarding-zako-site-btn'))).onPressed, isNotNull);
     _expectNoVerticalScroll();
     expect(tester.takeException(), isNull);
   });
@@ -207,7 +207,7 @@ void main() {
     final store = _TestSettingsStore();
     addTearDown(store.dispose);
 
-    const testKey = 'sk-zhaohua-test-123456';
+    const testKey = 'sk-zako-test-123456';
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.getData') {
         return <String, dynamic>{'text': '  $testKey  '};
@@ -226,19 +226,19 @@ void main() {
     expect(startButton().onPressed, isNull);
 
     // Entering text enables Start immediately.
-    await tester.enterText(find.byKey(const ValueKey('onboarding-zhaohua-key-field')), 'sk-live-key');
+    await tester.enterText(find.byKey(const ValueKey('onboarding-zako-key-field')), 'sk-live-key');
     await tester.pump();
     expect(startButton().onPressed, isNotNull);
 
     // Clearing whitespace disables Start again.
-    await tester.enterText(find.byKey(const ValueKey('onboarding-zhaohua-key-field')), '   ');
+    await tester.enterText(find.byKey(const ValueKey('onboarding-zako-key-field')), '   ');
     await tester.pump();
     expect(startButton().onPressed, isNull);
 
     // Paste button pulls trimmed key from clipboard and enables Start.
     await tester.tap(find.byKey(const ValueKey('onboarding-paste-key-btn')));
     await tester.pumpAndSettle();
-    final field = tester.widget<TextField>(find.byKey(const ValueKey('onboarding-zhaohua-key-field')));
+    final field = tester.widget<TextField>(find.byKey(const ValueKey('onboarding-zako-key-field')));
     expect(field.controller!.text, testKey);
     expect(startButton().onPressed, isNotNull);
 
@@ -246,7 +246,7 @@ void main() {
     expect(field.obscureText, isTrue);
     await tester.tap(find.byIcon(Icons.visibility_outlined));
     await tester.pump();
-    expect(tester.widget<TextField>(find.byKey(const ValueKey('onboarding-zhaohua-key-field'))).obscureText, isFalse);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('onboarding-zako-key-field'))).obscureText, isFalse);
 
     // Skip finishes onboarding without making network calls.
     await tester.tap(find.byKey(const ValueKey('onboarding-skip-btn')));
@@ -266,17 +266,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(const ValueKey('onboarding-zhaohua-key-field')), 'sk-fallback-test');
+    await tester.enterText(find.byKey(const ValueKey('onboarding-zako-key-field')), 'sk-fallback-test');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('onboarding-start-btn')));
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
-    final zhaohua = store.value.providers.firstWhere((p) => p.id == zhaohuaProviderId);
-    expect(zhaohua.apiKey, 'sk-fallback-test');
-    expect(zhaohua.baseUrl, zhaohuaBaseUrl);
-    expect(zhaohua.enabled, isTrue);
+    final zako = store.value.providers.firstWhere((p) => p.id == zhaohuaProviderId);
+    expect(zako.apiKey, 'sk-fallback-test');
+    expect(zako.baseUrl, zhaohuaBaseUrl);
+    expect(zako.enabled, isTrue);
     expect(
-      zhaohua.models.map((m) => m.modelId),
+      zako.models.map((m) => m.modelId),
       containsAll(['gpt-5.1', 'claude-sonnet-4-5', 'gemini-2.5-pro', 'grok-4', 'deepseek-chat', 'deepseek-reasoner']),
     );
     expect(store.value.chatModelId, isNotNull);
@@ -323,14 +323,14 @@ void main() {
     final pageView = find.byType(PageView);
 
     // Page 0: dragging left or right must never advance or change page.
-    expect(find.text('朝花 AI'), findsOneWidget);
+    expect(find.text('MewHub'), findsOneWidget);
     await tester.drag(pageView, const Offset(-320, 0));
     await tester.pumpAndSettle();
-    expect(find.text('朝花 AI'), findsOneWidget);
+    expect(find.text('MewHub'), findsOneWidget);
     expect(find.text('Codex CLI'), findsNothing);
     await tester.drag(pageView, const Offset(320, 0));
     await tester.pumpAndSettle();
-    expect(find.text('朝花 AI'), findsOneWidget);
+    expect(find.text('MewHub'), findsOneWidget);
 
     // Button advances Page 0 -> Page 1.
     await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
@@ -345,7 +345,7 @@ void main() {
     await tester.drag(pageView, const Offset(320, 0));
     await tester.pumpAndSettle();
     expect(find.text('Codex CLI'), findsOneWidget);
-    expect(find.text('朝花 AI'), findsNothing);
+    expect(find.text('MewHub'), findsNothing);
 
     // Button advances Page 1 -> Page 2.
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
@@ -367,7 +367,7 @@ void main() {
     expect(find.text('Codex CLI'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('onboarding-back-btn')));
     await tester.pumpAndSettle();
-    expect(find.text('朝花 AI'), findsOneWidget);
+    expect(find.text('MewHub'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -379,7 +379,7 @@ void main() {
         final store = _TestSettingsStore();
         addTearDown(store.dispose);
 
-        const pastedKey = 'sk-zhaohua-keyboard-test';
+        const pastedKey = 'sk-zako-keyboard-test';
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
           if (call.method == 'Clipboard.getData') {
             return <String, dynamic>{'text': pastedKey};
@@ -425,8 +425,8 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
         await tester.pumpAndSettle();
 
-        final fieldFinder = find.byKey(const ValueKey('onboarding-zhaohua-key-field'));
-        final cardFinder = find.byKey(const ValueKey('onboarding-zhaohua-card'));
+        final fieldFinder = find.byKey(const ValueKey('onboarding-zako-key-field'));
+        final cardFinder = find.byKey(const ValueKey('onboarding-zako-card'));
 
         await tester.tap(fieldFinder);
         await tester.pump();
@@ -500,7 +500,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
     await tester.pumpAndSettle();
 
-    final fieldFinder = find.byKey(const ValueKey('onboarding-zhaohua-key-field'));
+    final fieldFinder = find.byKey(const ValueKey('onboarding-zako-key-field'));
     await tester.tap(fieldFinder);
     await tester.pump();
     bool fieldHasFocus() => tester.state<EditableTextState>(find.byType(EditableText)).widget.focusNode.hasFocus;
@@ -524,7 +524,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingPage), findsOneWidget);
-    expect(find.text('朝花 AI'), findsOneWidget);
+    expect(find.text('MewHub'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -424,7 +424,7 @@ class _AssistantPopoverRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final mew = MewThemeColors.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final name = assistant.name.trim().isEmpty ? 'ZhaoHuaBot' : assistant.name.trim();
+    final name = assistant.name.trim().isEmpty ? 'MewBot' : assistant.name.trim();
     final preview = assistant.systemPrompt.replaceAll(RegExp(r'\s+'), ' ').trim();
 
     return Material(

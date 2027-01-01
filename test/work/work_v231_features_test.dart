@@ -57,6 +57,7 @@ Future<_Harness> _createHarness() async {
 Future<void> _disposeHarness(WidgetTester tester, _Harness h) async {
   await tester.runAsync(() async {
     h.app.dispose();
+    await h.store.flush();
     h.store.dispose();
     await h.db.close();
     if (await h.tmpDir.exists()) {
@@ -716,8 +717,14 @@ void main() {
       );
       await _frames(tester, 12);
 
+      final apiKeysNav = find.byKey(const ValueKey('node-settings-nav-api-keys'));
+      await tester.scrollUntilVisible(apiKeysNav, 240, scrollable: find.byType(Scrollable).first);
+      await _frames(tester, 6);
+      await tester.tap(apiKeysNav);
+      await _frames(tester, 12);
+
       final updateBtn = find.byKey(const ValueKey('node-provider-update-key-prov-oa'));
-      await tester.scrollUntilVisible(updateBtn, 240, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(updateBtn, 240, scrollable: find.byType(Scrollable).last);
       await _frames(tester, 6);
       expect(updateBtn, findsOneWidget);
 
@@ -834,6 +841,7 @@ void main() {
           work.dispose();
           await transport.disposeController();
           h.app.dispose();
+          await h.store.flush();
           h.store.dispose();
           await h.db.close();
           if (await h.tmpDir.exists()) await h.tmpDir.delete(recursive: true);

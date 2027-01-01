@@ -16,7 +16,9 @@ class ZhaoHuaAccount {
   final String? today;
 
   static String? amount(Object? raw) {
-    if (raw is! Map || raw['status'] != 'available') return null;
+    if (raw is! Map || raw['status'] != 'available') {
+      return null;
+    }
     final value = raw['amount'] ?? raw['amount_usd'];
     final currency = raw['currency'] ?? (raw.containsKey('amount_usd') ? 'USD' : null);
     if (value is! String ||
@@ -37,7 +39,9 @@ class ZhaoHuaAccount {
         : value['username'] is String
         ? (value['username'] as String).trim()
         : '';
-    if (name.isEmpty || name.length > 80) throw const FormatException('account name');
+    if (name.isEmpty || name.length > 80) {
+      throw const FormatException('account name');
+    }
     final avatar = value['avatar'] is String ? value['avatar'] as String : '';
     final avatarUri = Uri.tryParse(avatar);
     final safeAvatar =
@@ -63,7 +67,9 @@ class ZhaoHuaAccount {
     }
     final price = amount(today);
     final tokens = today['tokens'];
-    if (today['status'] == 'available' && price == null) throw const FormatException('usage amount');
+    if (today['status'] == 'available' && price == null) {
+      throw const FormatException('usage amount');
+    }
     return ZhaoHuaAccount(
       name: name,
       avatar: safeAvatar,
@@ -79,7 +85,9 @@ Future<ZhaoHuaAccount> queryZhaoHuaAccount(
   Future<http.StreamedResponse> Function(http.BaseRequest)? send,
 }) async {
   final trimmed = key.trim();
-  if (!RegExp(r'^[\x21-\x7e]{1,2048}$').hasMatch(trimmed)) throw const FormatException('invalid key');
+  if (!RegExp(r'^[\x21-\x7e]{1,2048}$').hasMatch(trimmed)) {
+    throw const FormatException('invalid key');
+  }
   final cancel = CancelToken();
   final req = http.AbortableRequest('GET', Uri.parse(zhaohuaAccountUrl), abortTrigger: cancel.future)
     ..followRedirects = false
@@ -88,10 +96,14 @@ Future<ZhaoHuaAccount> queryZhaoHuaAccount(
     final response =
         await (send?.call(req) ?? Net.sendRaw(req, providerId: providerId, timeout: const Duration(seconds: 12)))
             .timeout(const Duration(seconds: 12));
-    if (response.statusCode != 200) throw const FormatException('account unavailable');
+    if (response.statusCode != 200) {
+      throw const FormatException('account unavailable');
+    }
     final bytes = <int>[];
     await for (final chunk in response.stream.timeout(const Duration(seconds: 12))) {
-      if (bytes.length + chunk.length > 32768) throw const FormatException('oversized account');
+      if (bytes.length + chunk.length > 32768) {
+        throw const FormatException('oversized account');
+      }
       bytes.addAll(chunk);
     }
     return ZhaoHuaAccount.fromJson(jsonDecode(utf8.decode(bytes)));

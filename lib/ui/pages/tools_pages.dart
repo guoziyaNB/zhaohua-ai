@@ -1017,7 +1017,7 @@ class AboutPage extends StatelessWidget {
             const SizedBox(height: 16),
             Center(
               child: Text(
-                t('朝花 AI', 'ZhaoHua AI'),
+                'MewHub',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
@@ -1038,7 +1038,7 @@ class AboutPage extends StatelessWidget {
                 const _AboutUpdateTile(),
                 ListTile(
                   leading: const IconBadge(Icons.code_rounded),
-                  title: Text(t('上游开源项目', 'Upstream project')),
+                  title: const Text('GitHub'),
                   subtitle: const Text('github.com/mizaawa/mewhub'),
                   trailing: Icon(Icons.open_in_new_rounded, size: 18, color: scheme.onSurfaceVariant),
                   onTap: () =>
@@ -1060,7 +1060,7 @@ class AboutPage extends StatelessWidget {
                   trailing: Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant.withValues(alpha: 0.65)),
                   onTap: () => showLicensePage(
                     context: context,
-                    applicationName: t('朝花 AI', 'ZhaoHua AI'),
+                    applicationName: 'MewHub',
                     applicationVersion: snap.data?.version,
                   ),
                 ),
@@ -1088,7 +1088,6 @@ class _AboutUpdateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final controller = _maybeAppState(context)?.releaseUpdates ?? ReleaseUpdateController.shared;
-    if (!controller.hasReleaseFeed) return const SizedBox.shrink();
 
     return ListenableBuilder(
       listenable: controller,

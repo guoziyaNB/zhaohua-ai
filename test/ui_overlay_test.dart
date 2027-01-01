@@ -344,7 +344,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('朝花 AI'), findsOneWidget);
+    expect(find.text('MewHub'), findsOneWidget);
     expect(find.byKey(const ValueKey('onboarding-skip-btn')), findsNothing);
 
     // Page 0 -> Page 1 (capabilities & cloud agents).
@@ -374,7 +374,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('朝花 AI'), findsOneWidget);
+    expect(find.text('MewHub'), findsOneWidget);
     expect(find.byKey(const ValueKey('onboarding-skip-btn')), findsNothing);
 
     // Return to Page 2 and skip marks onboarded true.

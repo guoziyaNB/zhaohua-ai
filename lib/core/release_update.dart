@@ -513,9 +513,6 @@ class ReleaseUpdateController extends ChangeNotifier {
   Future<ReleaseUpdate?>? _inFlight;
   bool _disposed = false;
 
-  // Upstream app builds are incompatible. Skip their cache and network feed.
-  bool get hasReleaseFeed => _fetcher != null;
-
   ReleaseUpdate? get availableUpdate => _availableUpdate;
   String? get installedVersion => _installedVersion;
   bool get isChecking => _isChecking;
@@ -530,7 +527,7 @@ class ReleaseUpdateController extends ChangeNotifier {
 
   Future<void> _runInit() async {
     await _ensureInstalledVersion();
-    if (_disposed || !hasReleaseFeed) return;
+    if (_disposed) return;
     final loaded = await _loadCache();
     if (_disposed) return;
     if (loaded) _notify();
@@ -538,7 +535,7 @@ class ReleaseUpdateController extends ChangeNotifier {
   }
 
   Future<ReleaseUpdate?> checkIfNeeded() {
-    if (_disposed || !hasReleaseFeed) return Future<ReleaseUpdate?>.value(_availableUpdate);
+    if (_disposed) return Future<ReleaseUpdate?>.value(_availableUpdate);
     final active = _inFlight;
     if (active != null) return active;
     final now = _clock();
@@ -557,7 +554,7 @@ class ReleaseUpdateController extends ChangeNotifier {
   }
 
   Future<ReleaseUpdate?> refresh({bool force = false}) {
-    if (_disposed || !hasReleaseFeed) return Future<ReleaseUpdate?>.value(_availableUpdate);
+    if (_disposed) return Future<ReleaseUpdate?>.value(_availableUpdate);
     final active = _inFlight;
     if (active != null) return active;
     final future = _runRefresh(force: force);

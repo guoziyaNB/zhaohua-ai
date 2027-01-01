@@ -11,7 +11,6 @@ import '../ai/provider_config.dart';
 import '../core/i18n.dart';
 import '../core/net.dart';
 import '../core/retry.dart';
-import '../core/relay_resume.dart';
 import '../core/util.dart';
 import '../data/assistant.dart';
 import '../data/conversation.dart';
@@ -70,14 +69,6 @@ class ChatController extends ChangeNotifier {
   /// superseded (edit, regenerate, new turn) and must not write back into the
   /// conversation, or it would resurrect or overwrite a newer turn.
   int _epoch = 0;
-  Timer? _resumeTimer;
-  int _resumeAttempts = 0;
-  bool _automaticResume = false;
-  void _cancelResume({bool reset = true}) {
-    _resumeTimer?.cancel();
-    _resumeTimer = null;
-    if (reset) _resumeAttempts = 0;
-  }
 
   /// Mode toggles chosen for this chat (in addition to the assistant's).
   Set<String> get modeIds => _conv.modeIds;
@@ -125,7 +116,6 @@ class ChatController extends ChangeNotifier {
   Future<void> send(List<Part> parts) async {
     if (_generating) return;
     if (parts.isEmpty) return;
-    _cancelResume();
     final user = ChatMessage(role: Role.user, parts: parts);
     _conv = _conv.upsertMessage('n-${user.id}', user).copyWith(updatedAt: DateTime.now(), suggestions: const []);
     notifyListeners();
@@ -135,7 +125,6 @@ class ChatController extends ChangeNotifier {
   /// Re-generates the assistant message at [nodeIndex] as a new branch.
   Future<void> regenerate(int nodeIndex) async {
     if (_generating) return;
-    _cancelResume();
     final node = _conv.nodes[nodeIndex];
     if (node.role == Role.user) {
       _conv = _conv.truncate(nodeIndex);
@@ -188,7 +177,6 @@ class ChatController extends ChangeNotifier {
   /// Cancels any in-flight generation and waits until it has settled, so the
   /// conversation is stable before the caller mutates it.
   Future<void> _interrupt() async {
-    _cancelResume();
     if (!_generating) return;
     _cancel?.cancel();
     await whenIdle;
@@ -196,7 +184,6 @@ class ChatController extends ChangeNotifier {
 
   Future<void> selectBranch(int nodeIndex, int branch) async {
     if (_generating) return;
-    _cancelResume();
     _conv = _conv.selectBranch(_conv.nodes[nodeIndex].id, branch);
     notifyListeners();
     await _persist(force: true);
@@ -204,7 +191,6 @@ class ChatController extends ChangeNotifier {
 
   Future<void> deleteNode(int nodeIndex) async {
     if (_generating) return;
-    _cancelResume();
     final list = [..._conv.nodes]..removeAt(nodeIndex);
     _conv = _conv.copyWith(nodes: list);
     notifyListeners();
@@ -214,7 +200,6 @@ class ChatController extends ChangeNotifier {
   /// Removes only the visible branch at [nodeIndex]; drops the node if it was the last one.
   Future<void> deleteBranch(int nodeIndex) async {
     if (_generating) return;
-    _cancelResume();
     final node = _conv.nodes[nodeIndex];
     if (node.messages.length <= 1) return deleteNode(nodeIndex);
     final msgs = [...node.messages]..removeAt(node.selected);
@@ -226,7 +211,6 @@ class ChatController extends ChangeNotifier {
   }
 
   void stop() {
-    _cancelResume();
     if (!_generating) return;
     // Remember that this was an explicit stop: the text received so far stays
     // on screen and stays in the context sent to the model.
@@ -245,14 +229,12 @@ class ChatController extends ChangeNotifier {
   bool isAwaitingApproval(String callId) => _approvals.containsKey(callId);
 
   Future<void> setModel(String? modelId) async {
-    _cancelResume();
     _conv = _conv.copyWith(modelId: modelId);
     notifyListeners();
     if (_conv.nodes.isNotEmpty) await _persist(force: true);
   }
 
   Future<void> toggleMode(String id) async {
-    _cancelResume();
     final s = {..._conv.modeIds};
     if (!s.add(id)) s.remove(id);
     _conv = _conv.copyWith(modeIds: s);
@@ -267,7 +249,6 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> setCustomSystemPrompt(String? p) async {
-    _cancelResume();
     _conv = _conv.copyWith(customSystemPrompt: (p == null || p.trim().isEmpty) ? null : p);
     notifyListeners();
     if (_conv.nodes.isNotEmpty) await _persist(force: true);
@@ -358,8 +339,6 @@ class ChatController extends ChangeNotifier {
     final snapshot = settings;
     final a = assistant;
     final resolved = resolvedModel;
-    final automatic = _automaticResume;
-    _automaticResume = false;
     _generating = true;
     _epoch++;
     final epoch = _epoch;
@@ -376,7 +355,7 @@ class ChatController extends ChangeNotifier {
         debugPrint('Unable to start background generation: $e');
       }
       if (!cancel.isCancelled && !_disposed) {
-        await _generateResponse(snapshot, a, resolved, targetNodeId: targetNodeId, epoch: epoch, automatic: automatic);
+        await _generateResponse(snapshot, a, resolved, targetNodeId: targetNodeId, epoch: epoch);
       }
     } catch (e) {
       if (!cancel.isCancelled) lastError = '$e';
@@ -401,7 +380,6 @@ class ChatController extends ChangeNotifier {
     ResolvedChatModel? resolved, {
     String? targetNodeId,
     required int epoch,
-    required bool automatic,
   }) async {
     bool live() => epoch == _epoch && !_disposed;
     if (resolved == null) {
@@ -448,7 +426,6 @@ class ChatController extends ChangeNotifier {
 
     final acc = PartAccumulator();
     var totalUsage = const TokenUsage();
-    Object? terminalFailure;
     try {
       if (autoCompression != null && !cancel.isCancelled) {
         try {
@@ -531,10 +508,7 @@ class ChatController extends ChangeNotifier {
     } on http.RequestAbortedException {
       // stopped by user
     } catch (e) {
-      if (!cancel.isCancelled) {
-        terminalFailure = e;
-        lastError = e is ApiException ? e.toString() : '$e';
-      }
+      if (!cancel.isCancelled) lastError = e is ApiException ? e.toString() : '$e';
     } finally {
       acc.closeAll();
       // A superseded stream (edit, regenerate, new turn) must not write back:
@@ -560,48 +534,6 @@ class ChatController extends ChangeNotifier {
         }
         await _persist(force: true);
         if (lastError == null && !cancel.isCancelled) onGenerationDone?.call(_conv, msg);
-        // Never replay partial output, reasoning, tool calls or side effects.
-        final clean = acc.parts.isEmpty && totalUsage.isEmpty;
-        final failure = terminalFailure;
-        if (failure != null &&
-            clean &&
-            !cancel.isCancelled &&
-            !_stoppedByUser &&
-            targetNodeId == null &&
-            isZhaohuaRelay(provider.trimmedBaseUrl)) {
-          final delay = relayResumeDelay(failure, _resumeAttempts);
-          if (delay != null) {
-            final providerId = provider.id;
-            final modelId = model.id;
-            final base = provider.trimmedBaseUrl;
-            final credential = provider.apiKey;
-            final expires = DateTime.now().add(delay + const Duration(seconds: 30));
-            _resumeTimer?.cancel();
-            _resumeTimer = Timer(delay, () {
-              _resumeTimer = null;
-              final current = resolvedModel;
-              if (_disposed ||
-                  _generating ||
-                  _epoch != epoch ||
-                  DateTime.now().isAfter(expires) ||
-                  current?.provider.id != providerId ||
-                  current?.model.id != modelId ||
-                  current?.provider.trimmedBaseUrl != base ||
-                  current?.provider.apiKey != credential ||
-                  !isZhaohuaRelay(base)) {
-                return;
-              }
-              _resumeAttempts++;
-              _automaticResume = true;
-              final user = ChatMessage(role: Role.user, parts: const [TextPart('继续')]);
-              _conv = _conv.upsertMessage('n-${user.id}', user).copyWith(updatedAt: DateTime.now());
-              notifyListeners();
-              unawaited(_generate());
-            });
-          }
-        } else if (!automatic || failure == null) {
-          _cancelResume();
-        }
       }
     }
   }
@@ -722,7 +654,6 @@ class ChatController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _cancelResume();
     stop();
     _notifyTimer?.cancel();
     super.dispose();

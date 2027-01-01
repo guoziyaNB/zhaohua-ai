@@ -317,7 +317,7 @@ class ExportTranscript extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(chat.title.isEmpty ? t('朝花 AI', 'ZhaoHua AI') : chat.title, style: theme.textTheme.titleLarge),
+            Text(chat.title.isEmpty ? 'MewHub' : chat.title, style: theme.textTheme.titleLarge),
             for (final m in chat.currentMessages) ...[
               const SizedBox(height: 18),
               Text(
@@ -351,7 +351,7 @@ class ExportTranscript extends StatelessWidget {
             ],
             const SizedBox(height: 20),
             Text(
-              '${t('朝花 AI', 'ZhaoHua AI')}  ·  ${formatDate(chat.createdAt)}',
+              'MewHub  ·  ${formatDate(chat.createdAt)}',
               style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],

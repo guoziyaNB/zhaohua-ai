@@ -9,3 +9,10 @@ Icon=mewhub
 Terminal=false
 Categories=Utility;Development;Network;
 StartupWMClass=fun.zhaohua.chat
+StartupNotify=true
+Actions=x11-mode;
+
+[Desktop Action x11-mode]
+Name=Launch in X11 Compatibility Mode
+Name[zh_CN]=以 X11 兼容模式启动
+Exec=zhaohua-ai --x11 %U

@@ -1,6 +1,6 @@
 import '../ai/provider_config.dart';
-import '../core/i18n.dart';
 import '../core/accent_colors.dart';
+import '../core/i18n.dart';
 import '../core/util.dart';
 import 'assistant.dart';
 import 'chat_folder.dart';
@@ -740,14 +740,14 @@ class AppSettings {
       for (final assistant in loadedAssistants)
         if (assistant.id == defaultAssistantId)
           assistant.copyWith(
-            name: {'Mew', 'MewBot'}.contains(assistant.name) ? 'ZhaoHuaBot' : assistant.name,
+            name: assistant.name == 'Mew' || assistant.name == 'MewBot' ? 'ZhaoHuaBot' : assistant.name,
             avatar: assistant.avatar == 'asset:assets/images/icon.png' ? defaultAssistantAvatar : assistant.avatar,
           )
         else
           assistant,
     ];
-    if (!list.any((a) => a.id == zhaohuaCoderAssistantId || a.name == 'ZhaoHua Coder')) {
-      list.add(defaultAssistants().firstWhere((a) => a.id == zhaohuaCoderAssistantId));
+    if (!list.any((a) => a.id == zhaohuaCoderAssistantId || a.name.trim() == 'ZhaoHua Coder')) {
+      list.insert(1, defaultAssistants()[1]);
     }
     final cur = asStr(j['currentAssistantId']);
     final currentId = list.any((a) => a.id == cur) ? cur : list.first.id;
@@ -756,7 +756,7 @@ class AppSettings {
     return AppSettings(
       themeMode: enumByName(ThemeModePref.values, j['themeMode'], ThemeModePref.system),
       language: enumByName(AppLang.values, j['language'], AppLang.system),
-      accentIndex: asInt(j['accentIndex'], defaultAccentIndex),
+      accentIndex: j.containsKey('accentIndex') ? asInt(j['accentIndex']) : defaultAccentIndex,
       providers: normalizeProviders(
         j['providers'] == null ? defaultProviders() : mapList(j['providers'], ProviderConfig.fromJson),
       ),

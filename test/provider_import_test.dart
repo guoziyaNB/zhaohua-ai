@@ -160,7 +160,7 @@ void main() {
     });
   }
 
-  for (final custom in ['https://zakoapi.ai/v1', 'zakoapi.ai', 'https://api.openai.com/v1/proxy']) {
+  for (final custom in ['https://newapi.zhaohua.fun/v1', 'newapi.zhaohua.fun', 'https://api.openai.com/v1/proxy']) {
     testWidgets('protocol changes preserve an edited Base URL: $custom', (tester) async {
       final provider = ProviderConfig(
         id: fixtureProviderId,

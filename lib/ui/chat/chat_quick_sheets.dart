@@ -20,7 +20,7 @@ import '../widgets/motion.dart';
 
 const mcpConnectedColor = Color(0xFF5E9E6E);
 
-String _assistantName(Assistant a) => a.name.trim().isEmpty ? 'ZhaoHuaBot' : a.name.trim();
+String _assistantName(Assistant a) => a.name.trim().isEmpty ? 'MewBot' : a.name.trim();
 
 /// Live MCP state of the servers one assistant uses.
 class McpOverview {

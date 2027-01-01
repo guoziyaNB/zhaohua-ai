@@ -1270,7 +1270,7 @@ class _Welcome extends StatelessWidget {
               EntranceFx(
                 index: 1,
                 child: Text(
-                  a.name.isEmpty ? t('朝花 AI', 'ZhaoHua AI') : a.name,
+                  a.name.isEmpty ? 'MewHub' : a.name,
                   style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
                 ),
               ),

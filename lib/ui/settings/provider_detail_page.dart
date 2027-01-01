@@ -350,7 +350,6 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     if (!_p.isZhaoHua && _p.balanceUrl.isEmpty) return;
     try {
       if (_p.isZhaoHua) {
-        // Existing provider credentials only; never persist a second wallet key.
         final result = await queryZhaoHuaBalance(
           key: _p.keys.firstOrNull ?? '',
           balanceUrl: _p.balanceUrl == zhaohuaBalanceRoot ? zhaohuaBalanceRoot : zhaohuaBalanceV1,
@@ -694,20 +693,18 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                   label: t('余额查询 URL', 'Balance URL'),
                   hint: '{{baseUrl}}/user/balance',
                   onDone: _saveFields,
-                  enabled: !_p.isZhaoHua,
                 ),
                 _Field(
                   controller: _balPath,
                   label: t('余额 JSON 路径', 'Balance JSON path'),
                   hint: 'data.total_balance',
                   onDone: _saveFields,
-                  enabled: !_p.isZhaoHua,
                 ),
                 ListTile(
                   leading: const IconBadge(Icons.account_balance_wallet_outlined),
                   title: Text(t('查询余额', 'Query balance')),
                   subtitle: _balance == null ? null : Text(_balance!),
-                  enabled: _p.isZhaoHua || _p.balanceUrl.isNotEmpty || _balUrl.text.isNotEmpty,
+                  enabled: _p.balanceUrl.isNotEmpty || _balUrl.text.isNotEmpty,
                   onTap: _queryBalance,
                 ),
               ],

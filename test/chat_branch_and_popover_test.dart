@@ -362,7 +362,7 @@ void main() {
           home: Scaffold(
             appBar: ChatHeader(
               title: 'Design check',
-              assistant: 'MewBot',
+              assistant: 'ZhaoHuaBot',
               model: 'claude-sonnet',
               provider: 'Anthropic',
               inMap: false,

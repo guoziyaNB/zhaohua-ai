@@ -25,11 +25,11 @@ class Notifier {
           requestBadgePermission: false,
           requestSoundPermission: false,
         ),
-        linux: LinuxInitializationSettings(defaultActionName: 'Open ZhaoHua AI'),
+        linux: LinuxInitializationSettings(defaultActionName: 'Open MewHub'),
         windows: WindowsInitializationSettings(
-          appName: 'ZhaoHua AI',
-          appUserModelId: 'ZhaoHua.AI.Desktop.1',
-          guid: '75928e0d-3980-41bd-b3c9-b85c8822913d',
+          appName: 'MewHub',
+          appUserModelId: 'Mizaawa.MewHub.Desktop.1',
+          guid: 'd49b0314-ee7a-4626-bf79-97cdb8a991bb',
         ),
       );
       await _plugin.initialize(settings: settings);

@@ -47,6 +47,7 @@ Future<_Harness> _createHarness() async {
 Future<void> _disposeHarness(WidgetTester tester, _Harness h) async {
   await tester.runAsync(() async {
     h.app.dispose();
+    await h.store.flush();
     h.store.dispose();
     await h.db.close();
     if (await h.tmpDir.exists()) {
@@ -517,8 +518,14 @@ void main() {
       );
       await _frames(tester, 12);
 
+      final syncNav = find.byKey(const ValueKey('node-settings-nav-sync'));
+      await tester.scrollUntilVisible(syncNav, 240, scrollable: find.byType(Scrollable).first);
+      await _frames(tester, 6);
+      await tester.tap(syncNav);
+      await _frames(tester, 12);
+
       final callout = find.byKey(const ValueKey('node-detail-models-modified-callout'));
-      await tester.scrollUntilVisible(callout, 240, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(callout, 240, scrollable: find.byType(Scrollable).last);
       await _frames(tester, 6);
       expect(callout, findsOneWidget);
       expect(find.byKey(const ValueKey('node-detail-callout-sync-btn')), findsOneWidget);

@@ -464,7 +464,7 @@ class WorkSshDeployer {
       if (pairUri != null && onPairUriReady != null) {
         stage = WorkSshDeployStage.autoPairing;
         progress = 0.94;
-        statusText = 'Auto-pairing node with ZhaoHua AI...';
+        statusText = 'Auto-pairing node with MewHub...';
         yield snapshot();
         final resolvedName = config.nodeName.trim().isEmpty ? null : config.nodeName.trim();
         try {

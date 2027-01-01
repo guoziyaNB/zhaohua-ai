@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -7,9 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mewhub/ai/provider_config.dart';
 import 'package:mewhub/core/accent_colors.dart';
 import 'package:mewhub/core/i18n.dart';
-import 'package:mewhub/core/net.dart';
 import 'package:mewhub/core/paths.dart';
 import 'package:mewhub/data/provider_branding.dart';
+import 'package:mewhub/data/zhaohua_balance.dart';
 import 'package:mewhub/state/settings_store.dart';
 import 'package:mewhub/ui/assistant/assistants_page.dart';
 import 'package:mewhub/ui/pages/misc_settings.dart';
@@ -20,8 +21,7 @@ import 'package:mewhub/ui/settings/settings_page.dart';
 import 'package:mewhub/ui/theme.dart';
 import 'package:mewhub/ui/widgets/provider_logo.dart';
 import 'package:provider/provider.dart';
-
-class _LoopbackHttpOverrides extends HttpOverrides {}
+import 'package:http/http.dart' as http;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -56,7 +56,7 @@ void main() {
   );
 
   for (final dark in [false, true]) {
-    testWidgets('ZhaoHua stays first while other providers reorder; dark=$dark', (tester) async {
+    testWidgets('朝花 stays first while other providers reorder; dark=$dark', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -134,7 +134,7 @@ void main() {
       },
     );
 
-    testWidgets('ZhaoHua top button uses the theme and opens the official website; dark=$dark', (tester) async {
+    testWidgets('朝花 top button uses the theme and opens the official website; dark=$dark', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -180,7 +180,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(app(const SettingsPage(), dark: dark));
       await tester.pumpAndSettle();
-      expect(find.text('朝花 AI'), findsNothing);
+      expect(find.text('MewHub'), findsNothing);
       expect(find.text('供应商'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('界面与交互体验'), 260, scrollable: find.byType(Scrollable).first);
       expect(find.text('界面与交互体验'), findsOneWidget);
@@ -189,7 +189,7 @@ void main() {
     });
   }
 
-  testWidgets('enabling another provider moves it above disabled providers but below ZhaoHua', (tester) async {
+  testWidgets('enabling another provider moves it above disabled providers but below 朝花', (tester) async {
     await tester.pumpWidget(app(const ProvidersPage()));
     await tester.pumpAndSettle();
     Finder geminiSwitch() => find.descendant(
@@ -207,7 +207,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  test('store rejects disabling or deleting ZhaoHua and persists the locked configuration', () async {
+  test('store rejects disabling or deleting 朝花 and persists the locked configuration', () async {
     final p = store.value.providers.first.copyWith(
       apiKey: 'fixture-key',
       name: 'Edited',
@@ -233,29 +233,33 @@ void main() {
     await store.flush();
   });
 
-  testWidgets('non-ZhaoHua balance button retains configurable /usage query', (tester) async {
-    final requests = <(String, String?)>[];
-    final server = await tester.runAsync(() async {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((req) async {
-        requests.add((req.uri.path, req.headers.value('Authorization')));
-        req.response.headers.contentType = ContentType.json;
-        req.response.write('{"remaining":12.5}');
-        await req.response.close();
-      });
-      return server;
-    });
-    addTearDown(() => server!.close(force: true));
-    // Only the API client uses a real loopback connection; site icons retain
-    // Flutter's offline HTTP stub, so this test never contacts an external site.
-    HttpOverrides.runWithHttpOverrides(Net.reconfigure, _LoopbackHttpOverrides());
-    final fixture = store.value.providers
-        .firstWhere((p) => p.id == 'p-deepseek')
-        .copyWith(apiKey: 'fixture-key', balanceUrl: 'http://127.0.0.1:${server!.port}/usage');
+  testWidgets('balance button reads fixed wallet endpoint and displays actual currencies', (tester) async {
+    final requests = <String>[];
+    addTearDown(() => debugZhaoHuaBalanceSender = null);
+    debugZhaoHuaBalanceSender = (req, {providerId, timeout}) async {
+      requests.add(req.url.toString());
+      expect(req.followRedirects, isFalse);
+      expect(req.headers['Authorization'], 'Bearer fixture-key');
+      expect(req.headers['x-api-key'], isNull);
+      return http.StreamedResponse(
+        Stream.value(
+          utf8.encode(
+            jsonEncode({
+              'is_available': true,
+              'balance_infos': [
+                {'currency': 'CNY', 'total_balance': '12.500000', 'granted_balance': '0', 'topped_up_balance': '12.5'},
+              ],
+            }),
+          ),
+        ),
+        200,
+      );
+    };
+    final fixture = store.value.providers.first.copyWith(apiKey: 'fixture-key');
     store.upsertProvider(fixture);
     await tester.runAsync(store.flush);
     I18n.apply(AppLang.zh);
-    await tester.pumpWidget(app(const ProviderDetailPage(providerId: 'p-deepseek')));
+    await tester.pumpWidget(app(const ProviderDetailPage(providerId: zhaohuaProviderId)));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('查询余额'), 300, scrollable: find.byType(Scrollable).first);
     final tile = tester.widget<ListTile>(find.widgetWithText(ListTile, '查询余额'));
@@ -263,9 +267,9 @@ void main() {
       await (tile.onTap! as Future<void> Function())().timeout(const Duration(seconds: 10));
       await store.flush();
     });
-    await tester.pumpAndSettle();
-    expect(requests, [('/usage', 'Bearer fixture-key')]);
-    expect(find.text('{"remaining":12.5}'), findsOneWidget);
+    await tester.pump();
+    expect(requests, [zhaohuaBalanceV1]);
+    expect(find.text('CNY 12.500000'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

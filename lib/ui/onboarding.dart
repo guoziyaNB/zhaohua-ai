@@ -50,8 +50,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final _pages = PageController();
   final _key = TextEditingController();
   final _keyFocus = FocusNode();
-  final _zhaohuaFieldBoxKey = GlobalKey();
-  final _zhaohuaStartBoxKey = GlobalKey();
+  final _zakoFieldBoxKey = GlobalKey();
+  final _zakoStartBoxKey = GlobalKey();
   int _page = 0;
   bool _hasKey = false;
   bool _busy = false;
@@ -126,15 +126,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  Future<void> _activateZhaoHua() async {
+  Future<void> _activateZako() async {
     final apiKey = _key.text.trim();
     if (apiKey.isEmpty || _busy) return;
     _keyFocus.unfocus();
     setState(() => _busy = true);
 
     final store = context.read<SettingsStore>();
-    final zhaohuaTpl = store.value.providers.firstWhere((p) => p.id == zhaohuaProviderId, orElse: zhaohuaProvider);
-    var p = zhaohuaTpl.copyWith(apiKey: apiKey, baseUrl: zhaohuaBaseUrl, enabled: true);
+    final zakoTpl = store.value.providers.firstWhere((p) => p.id == zhaohuaProviderId, orElse: zhaohuaProvider);
+    var p = zakoTpl.copyWith(apiKey: apiKey, baseUrl: zhaohuaBaseUrl, enabled: true);
 
     var usedFallback = false;
     try {
@@ -259,7 +259,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     children: [
                       _buildBrandPage(context),
                       _buildCapabilitiesPage(context),
-                      _buildZhaoHuaGatewayPage(context),
+                      _buildZakoGatewayPage(context),
                     ],
                   ),
                 ),
@@ -646,7 +646,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             SizedBox(height: compact ? 10 : (spacious ? 18 : 14)),
             EntranceFx(index: 1, child: editionPill),
             SizedBox(height: compact ? 5 : 8),
-            EntranceFx(index: 1, child: Text(t('朝花 AI', 'ZhaoHua AI'), style: wordmarkStyle)),
+            EntranceFx(index: 1, child: Text('MewHub', style: wordmarkStyle)),
             SizedBox(height: compact ? 4 : 5),
             EntranceFx(
               index: 2,
@@ -1029,7 +1029,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ),
                     ),
                     Text(
-                      t('上游开源仓库', 'Upstream Repo · github.com/mizaawa/mewhub'),
+                      t('开源仓库 · Star & Releases', 'Open-Source Repo · github.com/mizaawa/mewhub'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -1136,7 +1136,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  Widget _buildZhaoHuaGatewayPage(BuildContext context) {
+  Widget _buildZakoGatewayPage(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final mew = MewThemeColors.resolve(theme);
@@ -1156,8 +1156,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return ClipRect(
       child: _KeyboardLiftStage(
         intrusion: intrusion,
-        fieldKey: _zhaohuaFieldBoxKey,
-        startKey: _zhaohuaStartBoxKey,
+        fieldKey: _zakoFieldBoxKey,
+        startKey: _zakoStartBoxKey,
         child: _pageFrame(
           context,
           builder: (context, density, allowScroll, innerHeight) {
@@ -1170,21 +1170,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
               _Density.spacious => 18.0,
             };
             final showSecurityNote = innerHeight >= 480;
-            final zhaohuaAccent = dark ? const Color(0xFFD6A07F) : const Color(0xFF9C6241);
+            final zakoAccent = dark ? const Color(0xFFD6A07F) : const Color(0xFF9C6241);
 
             final brandCard = Container(
-              key: const ValueKey('onboarding-zhaohua-card'),
+              key: const ValueKey('onboarding-zako-card'),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
                     mew.elevatedSurface,
-                    Color.alphaBlend(zhaohuaAccent.withValues(alpha: dark ? 0.14 : 0.085), mew.cardSurface),
+                    Color.alphaBlend(zakoAccent.withValues(alpha: dark ? 0.14 : 0.085), mew.cardSurface),
                   ],
                 ),
                 borderRadius: compact ? MewRadius.rLg : MewRadius.rXl,
-                border: Border.all(color: zhaohuaAccent.withValues(alpha: dark ? 0.34 : 0.24), width: 0.95),
+                border: Border.all(color: zakoAccent.withValues(alpha: dark ? 0.34 : 0.24), width: 0.95),
                 boxShadow: dark ? null : MewShadows.soft(context),
               ),
               padding: EdgeInsets.all(compact ? 12 : (spacious ? 20 : 16)),
@@ -1198,7 +1198,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         height: logoSize,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(compact ? 12 : 14),
-                          border: Border.all(color: zhaohuaAccent.withValues(alpha: 0.28), width: 0.9),
+                          border: Border.all(color: zakoAccent.withValues(alpha: 0.28), width: 0.9),
                           boxShadow: [
                             BoxShadow(
                               color: mew.shadowColor.withValues(alpha: dark ? 0.32 : 0.12),
@@ -1218,7 +1218,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              t('朝花 AI', 'ZhaoHua AI'),
+                              '朝花 AI',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: (compact ? theme.textTheme.titleMedium : theme.textTheme.titleLarge)?.copyWith(
@@ -1243,7 +1243,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       MewPillBadge(
                         label: t('官方推荐网关', 'OFFICIAL PARTNER'),
                         icon: Icons.verified_rounded,
-                        color: zhaohuaAccent,
+                        color: zakoAccent,
                         compact: true,
                       ),
                     ],
@@ -1263,8 +1263,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   SizedBox(height: compact ? 4 : 6),
                   Text(
                     t(
-                      '填入朝花 AI 密钥即可开始对话。可用模型取决于你的账户权限。',
-                      'Enter your ZhaoHua AI key to chat. Available models depend on your account.',
+                      '告别多重月费订阅，按量计费、多号池高并发自动容灾。原生驱动 MewHub 对话与云端 Codex / Claude Code / OpenCode。',
+                      'Skip multiple monthly subscriptions. Pay-as-you-go with multi-pool auto-failover across chat & cloud coding agents.',
                     ),
                     maxLines: compact ? 2 : 4,
                     overflow: TextOverflow.ellipsis,
@@ -1355,7 +1355,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             );
 
             final keyField = TextField(
-              key: const ValueKey('onboarding-zhaohua-key-field'),
+              key: const ValueKey('onboarding-zako-key-field'),
               controller: _key,
               focusNode: _keyFocus,
               autofocus: false,
@@ -1366,12 +1366,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
               textInputAction: TextInputAction.done,
               onTapOutside: (_) => _keyFocus.unfocus(),
               onSubmitted: (_) {
-                if (_hasKey && !_busy) unawaited(_activateZhaoHua());
+                if (_hasKey && !_busy) unawaited(_activateZako());
               },
               onChanged: (_) => _handleKeyChanged(),
               decoration: InputDecoration(
                 labelText: 'API Key',
-                hintText: t('粘贴 朝花 AI 密钥 (sk-...)', 'Paste your ZhaoHua AI key (sk-...)'),
+                hintText: t('粘贴 朝花 AI 密钥 (sk-...)', 'Paste your 朝花 AI key (sk-...)'),
                 contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 11 : 14),
                 suffixIcon: ExcludeFocus(
                   child: Row(
@@ -1408,7 +1408,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 SizedBox(height: gap),
                 EntranceFx(
                   index: 1,
-                  child: KeyedSubtree(key: _zhaohuaFieldBoxKey, child: keyField),
+                  child: KeyedSubtree(key: _zakoFieldBoxKey, child: keyField),
                 ),
                 if (showSecurityNote) ...[
                   SizedBox(height: compact ? 6 : 8),
@@ -1440,11 +1440,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 EntranceFx(
                   index: 3,
                   child: SizedBox(
-                    key: _zhaohuaStartBoxKey,
+                    key: _zakoStartBoxKey,
                     width: double.infinity,
                     child: FilledButton(
                       key: const ValueKey('onboarding-start-btn'),
-                      onPressed: startEnabled ? _activateZhaoHua : null,
+                      onPressed: startEnabled ? _activateZako : null,
                       child: MewAnimatedSwitcher(
                         duration: MewMotion.fast,
                         child: _busy
@@ -1454,7 +1454,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 height: 20,
                                 child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
                               )
-                            : Text(t('开始使用', 'Start Using ZhaoHua AI'), key: const ValueKey('idle')),
+                            : Text(t('开始使用', 'Start Using MewHub'), key: const ValueKey('idle')),
                       ),
                     ),
                   ),
@@ -1463,25 +1463,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 EntranceFx(
                   index: 4,
                   child: TextButton(
-                    key: const ValueKey('onboarding-zhaohua-site-btn'),
-                    onPressed: () => _openExternal(
-                      zhaohuaWebsite,
-                      errorLabel: t('无法打开 朝花 AI 官网', 'Could not open ZhaoHua AI website'),
-                    ),
+                    key: const ValueKey('onboarding-zako-site-btn'),
+                    onPressed: () =>
+                        _openExternal(zhaohuaWebsite, errorLabel: t('无法打开 朝花 AI 官网', 'Could not open 朝花 AI website')),
                     style: TextButton.styleFrom(
-                      foregroundColor: zhaohuaAccent,
+                      foregroundColor: zakoAccent,
                       padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 6 : 8),
                       minimumSize: Size(0, compact ? 34 : 38),
                     ),
                     child: Text(
                       t(
                         '还没有 API Key？前往 朝花 AI 官网获取 (newapi.zhaohua.fun) ↗',
-                        'No API key yet? Get one at ZhaoHua AI (newapi.zhaohua.fun) ↗',
+                        'No API key yet? Get one at 朝花 AI (newapi.zhaohua.fun) ↗',
                       ),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(color: zhaohuaAccent, fontWeight: FontWeight.w600),
+                      style: theme.textTheme.labelMedium?.copyWith(color: zakoAccent, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),

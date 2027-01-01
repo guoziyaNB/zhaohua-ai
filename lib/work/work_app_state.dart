@@ -92,7 +92,7 @@ class WorkAppState extends ChangeNotifier {
   final Map<String, int> _pendingRemoteReadSeqs = <String, int>{};
   final Set<String> _clientTitlingSessions = <String>{};
 
-  String _clientAppVersion = '2.9.4';
+  String _clientAppVersion = '2.10.1';
   String? _pendingHandoffContext;
   String? _pendingHandoffTitle;
   Timer? _syncDebounceTimer;
@@ -4019,7 +4019,7 @@ class WorkAppState extends ChangeNotifier {
     if (!session.hasUnreadCompletion) return;
     final dedupKey = '${session.id}:${session.lastCompletedSeq}';
     if (!_notifiedCompletions.add(dedupKey)) return;
-    final title = session.title.trim().isEmpty ? 'ZhaoHua AI Work' : session.title.trim();
+    final title = session.title.trim().isEmpty ? 'MewHub Work' : session.title.trim();
     final body = session.lastPreview.trim().isNotEmpty
         ? session.lastPreview.trim()
         : (session.state == WorkSessionState.error ? 'Task failed' : 'Task completed');

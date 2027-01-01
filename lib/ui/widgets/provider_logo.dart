@@ -1,14 +1,18 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../../ai/provider_config.dart';
 import '../../core/i18n.dart';
+import '../../core/site_icon.dart';
 import '../../data/provider_branding.dart';
 import '../theme.dart';
 
 /// Circular provider emblem badge with edge-to-edge HD artwork rendering,
 /// light/dark hairline rim calibration, soft specular sheen, and jewel-gradient
 /// typographic monogram fallback for custom providers.
-class ProviderLogo extends StatelessWidget {
+class ProviderLogo extends StatefulWidget {
   const ProviderLogo({super.key, required this.provider, this.size = 42, this.showStatusDot = false});
 
   final ProviderConfig provider;
@@ -18,8 +22,41 @@ class ProviderLogo extends StatelessWidget {
   final bool showStatusDot;
 
   @override
+  State<ProviderLogo> createState() => _ProviderLogoState();
+}
+
+class _ProviderLogoState extends State<ProviderLogo> {
+  http.Client? _client;
+  Future<Uint8List?>? _liveIcon;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void didUpdateWidget(ProviderLogo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.provider.isZhaoHua != widget.provider.isZhaoHua) _refresh();
+  }
+
+  void _refresh() {
+    _client?.close();
+    _client = widget.provider.isZhaoHua ? http.Client() : null;
+    _liveIcon = _client == null ? null : loadSiteIcon(Uri.parse(zhaohuaBaseUrl), client: _client);
+  }
+
+  @override
+  void dispose() {
+    _client?.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final p = provider;
+    final p = widget.provider;
+    final size = widget.size;
     final brightness = Theme.of(context).brightness;
     final dark = brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
@@ -92,7 +129,7 @@ class ProviderLogo extends StatelessWidget {
 
     Widget result = Semantics(label: '${p.name} logo', image: true, child: tile);
 
-    if (showStatusDot) {
+    if (widget.showStatusDot) {
       final hasKey = p.keys.isNotEmpty;
       final active = p.enabled && hasKey;
       final dotColor = active
@@ -142,7 +179,21 @@ class ProviderLogo extends StatelessWidget {
 
   Widget _buildAssetContent(String asset, ProviderBrandStyle style, double size, bool dark) {
     final fit = style.surface == ProviderIconSurface.fullBleedArt ? BoxFit.cover : BoxFit.contain;
-    Widget image = Image.asset(asset, fit: fit, filterQuality: FilterQuality.high);
+    Widget buildFallback() => Image.asset(asset, fit: fit, filterQuality: FilterQuality.high);
+
+    Widget image = _liveIcon == null
+        ? buildFallback()
+        : FutureBuilder<Uint8List?>(
+            future: _liveIcon,
+            builder: (context, snapshot) => snapshot.data == null
+                ? buildFallback()
+                : Image.memory(
+                    snapshot.data!,
+                    fit: fit,
+                    filterQuality: FilterQuality.high,
+                    errorBuilder: (_, _, _) => buildFallback(),
+                  ),
+          );
 
     if (dark && style.darkColorMatrix != null) {
       image = ColorFiltered(colorFilter: ColorFilter.matrix(style.darkColorMatrix!), child: image);
