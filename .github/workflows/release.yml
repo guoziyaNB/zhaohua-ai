@@ -758,7 +758,9 @@ jobs:
             echo "Checksums are listed in this release description; no separate checksum TXT assets are published."
             echo
             echo '```text'
-            (cd dist && cat SHA256SUMS.txt | sort)
+            # The combined manifest is built in the publish step, so read the
+            # per-platform lists that the build jobs already uploaded.
+            cat dist/SHA256SUMS-{android,ios,windows,linux,macos,workpack}.txt | sort
             echo '```'
           } > notes.md
 
