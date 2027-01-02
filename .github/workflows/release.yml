@@ -825,6 +825,8 @@ jobs:
           fi
           gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | "\(.digest | ltrimstr("sha256:"))  ./\(.name)"' \
             | sort | diff -u <(sort SHA256SUMS.txt) -
-          gh api --paginate "repos/{owner}/{repo}/releases/tags/$TAG" --jq '.assets[].name' \
+          # A draft release cannot be looked up by tag, so inspect it by id.
+          release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+          gh api --paginate "repos/{owner}/{repo}/releases/$release_id/assets" --jq '.[].name' \
             | if grep -E '\.txt$'; then echo "::error::Checksum TXT assets are forbidden"; exit 1; else cat >/dev/null; fi
           gh release edit "$TAG" --draft=false --prerelease="$PRERELEASE"
